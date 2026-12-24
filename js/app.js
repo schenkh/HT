@@ -7,6 +7,17 @@ let cloud = null, cloudTimer, saving = false, dirty = false;
 
 const caps = {};
 const capability = n => caps[n] ||= (async () => { try { return await window.claude?.use?.(n) ?? null; } catch { return null; } })();
+// Claude, from whichever host has it: claude.ai's own capability, our server, or neither (null).
+let coachOnce;
+const getCoach = () => coachOnce ||= (async () => {
+  const sample = await capability('sample');
+  if (sample) return { review: (id, lab, text) => sample.json(reviewPrompt(lab, text) + REVIEW_FORMAT(lab), { cache: false }),
+    ask: async (id, q, level, onText) => (await sample(tutorPrompt(LESSONS[id], level, q), { onText: t => onText(t.text) })).text };
+  const post = async body => { const r = await fetch('api/coach', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({})); if (!r.ok) throw { code: j.code }; return j; };
+  try { const r = await fetch('api/coach'); if (!r.ok || (await r.json()).ok !== true) return null; } catch { return null; }
+  return { review: (id, lab, text) => post({ kind: 'review', id, text }), ask: async (id, q, level) => (await post({ kind: 'ask', id, text: q, level: S.level })).text };
+})();
+const coachError = x => ({ rate_limited: 'Claude is busy. Try again in a minute.', visitor_limit: 'You have used today’s feedback. It resets tomorrow.', site_limit: 'The site has used today’s feedback budget. It resets tomorrow.' }[x?.code] || 'Nothing came through. Try again.');
 const where = t => { $('saved').textContent = t; };
 
 function save() {
@@ -36,15 +47,17 @@ async function connect() { // private per-person copy when hosted on claude.ai
 
 const roleOf = () => ROLES.find(r => r.id === S.role);
 const rec = id => S.lessons[id] ||= {};
-const isDone = id => id.startsWith('capstone-') ? !!S.lessons[id]?.lab : !!(S.lessons[id]?.lab && S.lessons[id]?.quiz);
+const isDone = id => /^(capstone|stage)-/.test(id) ? !!S.lessons[id]?.lab : !!(S.lessons[id]?.lab && S.lessons[id]?.quiz);
 function plan(role, level, placed) {
   return role.lessons.map(id => { const l = LESSONS[id], missed = placed[id] === false, core = !!role.focus[id];
     const need = missed || l.tier >= level || core;
     return { id, need, why: missed ? 'Added from your placement check' : role.focus[id] || '' }; });
 }
-const steps = () => { const r = roleOf(); return [...plan(r, S.level, S.placed), { id: 'capstone-' + r.id, need: true, why: '' }]; };
+const steps = () => { const r = roleOf(); return [...plan(r, S.level, S.placed), { id: 'capstone-' + r.id, need: true, why: '' }, ...(r.id === PROJECT.role ? PROJECT.stages.map((_, i) => ({ id: 'stage-' + (i + 1), need: true, why: '' })) : [])]; };
 const nextUp = () => steps().find(x => x.need && !isDone(x.id));
-const link = id => id.startsWith('capstone-') ? '#capstone' : '#lesson-' + id;
+const link = id => id.startsWith('capstone-') ? '#capstone' : id.startsWith('stage-') ? '#' + id : '#lesson-' + id;
+const about = id => id.startsWith('capstone-') ? { title: 'Capstone: ' + roleOf().capstone.title, blurb: 'A realistic brief with no single right answer.' } : id.startsWith('stage-') ? PROJECT.stages[id.slice(6) - 1] : LESSONS[id];
+const nextButton = (label = 'Next') => { const n = roleOf() && nextUp(); return n ? `<a class="btn go" href="${link(n.id)}">${label}: ${about(n.id).title}</a>` : ''; };
 
 const PAGES = {
   home() {
@@ -74,11 +87,11 @@ const PAGES = {
 
   path() {
     const r = roleOf(); if (!r) return go('home'); const all = steps(), need = all.filter(x => x.need), n = need.filter(x => isDone(x.id)).length, nx = nextUp();
-    $('main').innerHTML = `<section class="band"><div class="two top"><div><h1>Your path to ${r.name}</h1><p>${LEVELS[S.level - 1].name}. ${need.length - 1} required lessons and a capstone.</p></div><div><div class="meter"><i style="width:${100 * n / need.length}%"></i></div><p>${n} of ${need.length} finished</p>
-      <div class="row">${nx ? `<a class="btn go" href="${link(nx.id)}">${n ? 'Continue' : 'Begin'}: ${nx.id.startsWith('cap') ? 'capstone' : LESSONS[nx.id].title}</a>` : '<button class="go" id="folio">Copy my portfolio</button>'}<a class="btn" href="#start-${r.id}">Change level</a></div></div></div></section>
-      <section class="band" style="padding-top:0"><ol class="path">${all.map(x => { const cap = x.id.startsWith('cap'), l = cap ? { title: 'Capstone: ' + r.capstone.title, blurb: 'A realistic brief with no single right answer.' } : LESSONS[x.id], d = isDone(x.id);
-        return `<li class="${d ? 'done' : x.id === nx?.id ? 'next' : ''} ${x.need ? '' : 'opt'}"><a href="${link(x.id)}"><span class="dot"></span><span><h3>${l.title}</h3><p>${l.blurb}</p>${x.why ? `<p class="why">${x.why}</p>` : ''}</span><span class="small">${d ? 'Finished' : x.id === nx?.id ? 'Up next' : x.need ? 'Required' : 'Optional'}</span></a></li>`; }).join('')}</ol></section>`;
-    if ($('folio')) $('folio').onclick = async e => { const w = [...r.lessons.filter(i => LESSONS[i].lab.type === 'write').map(i => [LESSONS[i].lab, S.lessons[i]?.labState]), [r.capstone, S.lessons['capstone-' + r.id]?.labState]].filter(x => x[1]?.text);
+    $('main').innerHTML = `<section class="band"><div class="two top"><div><h1>Your path to ${r.name}</h1><p>${LEVELS[S.level - 1].name}. ${need.filter(x => LESSONS[x.id]).length} required lessons, then a capstone${r.id === PROJECT.role ? ' and a six-stage project you build in Python' : ''}.</p></div><div><div class="meter"><i style="width:${100 * n / need.length}%"></i></div><p>${n} of ${need.length} finished</p>
+      <div class="row">${nx ? nextButton(n ? 'Continue' : 'Begin') : '<button class="go" id="folio">Copy my portfolio</button>'}<a class="btn" href="#start-${r.id}">Change level</a></div></div></div></section>
+      <section class="band" style="padding-top:0"><ol class="path">${all.map(x => { const l = about(x.id), d = isDone(x.id);
+        return `${x.id === 'stage-1' ? '</ol><h2 style="margin-top:48px">Field project: build what you planned</h2><p>Your capstone plan was approved. Now ship it. Each stage is one Python file with gaps to fill and checks that tell you when you are done.</p><ol class="path">' : ''}<li class="${d ? 'done' : x.id === nx?.id ? 'next' : ''} ${x.need ? '' : 'opt'}"><a href="${link(x.id)}"><span class="dot"></span><span><h3>${l.title}</h3><p>${l.blurb}</p>${x.why ? `<p class="why">${x.why}</p>` : ''}</span><span class="small">${d ? 'Finished' : x.id === nx?.id ? 'Up next' : x.need ? 'Required' : 'Optional'}</span></a></li>`; }).join('')}</ol></section>`;
+    if ($('folio')) $('folio').onclick = async e => { const w = [...r.lessons.filter(i => LESSONS[i].lab.type === 'write').map(i => [LESSONS[i].lab, S.lessons[i]?.labState]), [r.capstone, S.lessons['capstone-' + r.id]?.labState], ...(r.id === PROJECT.role ? [[PROJECT.stages[5].write, S.lessons['stage-6']?.labState]] : [])].filter(x => x[1]?.text);
       const md = `# ${r.name}: Fieldwork portfolio\n\n` + w.map(([l, s]) => `## ${l.title}\n\n**Situation.** ${l.brief.replace(/<[^>]+>/g, '"')}\n\n${s.text}\n\n_Reviewed by ${s.by === 'Claude' ? 'an AI grader' : 'the author'} against a five-point rubric._`).join('\n\n');
       try { await navigator.clipboard.writeText(md); e.target.textContent = 'Copied as Markdown'; } catch { e.target.textContent = 'Copying was blocked'; } };
   },
@@ -91,24 +104,40 @@ const PAGES = {
       <section class="band" style="padding-top:0"><div><h2>On your machine</h2><pre tabindex="0"><code>${esc(l.code)}</code></pre><div class="row"><button id="cp">Copy</button><a href="${DOCS + l.docs[1]}">Claude docs: ${l.docs[0]}</a></div><p class="small">${l.codeNote}</p></div></section>
       <section class="band" style="padding-top:0"><div class="row"><a class="btn" href="${r ? '#path' : '#home'}">${r ? 'Back to path' : 'Choose a role'}</a><span id="nx"></span></div></section>`;
     const status = () => { $('todo').textContent = isDone(id) ? 'You have finished this lesson. Redo anything you like.' : `${R.lab ? 'Lab done.' : 'Complete the lab.'} ${R.quiz ? 'Questions done.' : 'Answer all three questions correctly.'}`;
-      const n = r && isDone(id) && nextUp(); $('nx').innerHTML = n ? `<a class="btn go" href="${link(n.id)}">Next: ${n.id.startsWith('cap') ? 'capstone' : LESSONS[n.id].title}</a>` : ''; };
+      $('nx').innerHTML = isDone(id) ? nextButton() : ''; };
     const done = m => { $('labdone').innerHTML = `<b>Lab complete.</b> ${esc(m)}`; if (!R.lab) { R.lab = 1; save(); } status(); };
-    status(); LABS[l.lab.type]($('lab'), l.lab, st, done);
+    status(); LABS[l.lab.type]($('lab'), l.lab, st, done, id);
     $('quiz').onsubmit = e => { e.preventDefault(); const p = l.quiz.map((_, i) => $('quiz').elements['q' + i].value); if (p.includes('')) { $('qerr').textContent = 'Answer all three first.'; return; }
       let ok = 0; l.quiz.forEach((q, i) => { const right = +p[i] === q.ok; ok += right; $('qf' + i).querySelectorAll('.choice').forEach((c, j) => { c.classList.toggle('right', right && j === q.ok); c.classList.toggle('wrong', !right && j === +p[i]); }); $('qw' + i).className = 'say' + (right ? '' : ' bad'); $('qw' + i).textContent = right ? q.why : 'Not this one. Look back at the lesson and try again.'; });
       $('qerr').textContent = `${ok} of 3 right.`; if (ok === 3 && !R.quiz) { R.quiz = 1; save(); } status(); };
     $('cp').onclick = async e => { try { await navigator.clipboard.writeText(l.code); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Copying was blocked'; } };
-    capability('sample').then(sample => { const form = $('tf'); if (!sample || !form || location.hash !== '#lesson-' + id) return; $('tutor').hidden = false;
+    getCoach().then(coach => { const form = $('tf'); if (!coach || !form || location.hash !== '#lesson-' + id) return; $('tutor').hidden = false;
       form.onsubmit = async e => { e.preventDefault(); const q = $('ask-in').value.trim(), out = $('answer'), b = form.querySelector('button'); if (!q) return; b.disabled = true; out.textContent = 'Thinking…';
-        const lab = l.lab.type === 'write' ? l.lab.task : l.lab.title || l.title;
-        try { const x = await sample(`You are a patient tutor in a course about building with AI. Answer the learner in under 120 words of plain text with no markdown. Use a concrete example. If they ask for the answer to the lab or a quiz question, give a hint instead. If you are unsure, say so.\n<lesson>${l.title}\n${l.body.replace(/<[^>]+>/g, '')}\nLab: ${lab}</lesson>\n<learner_level>${LEVELS[S.level - 1].name}</learner_level>\n<question>${q}</question>`, { onText: t => { out.textContent = t.text; } }); out.textContent = x.text; }
-        catch (x) { out.textContent = x?.code === 'rate_limited' ? 'Claude is busy. Try again in a minute.' : 'No answer came through. Try again.'; if (x?.code === 'not_granted') $('tutor').hidden = true; } b.disabled = false; }; });
+        try { out.textContent = await coach.ask(id, q, LEVELS[S.level - 1].name, t => { out.textContent = t; }); }
+        catch (x) { out.textContent = coachError(x); if (x?.code === 'not_granted') $('tutor').hidden = true; } b.disabled = false; }; });
+  },
+
+  stage(n) {
+    const s = PROJECT.stages[n - 1]; if (!s) return go('home'); const id = 'stage-' + n, R = rec(id), st = R.labState ||= {}, back = `<a class="btn" href="${S.role ? '#path' : '#home'}">${S.role ? 'Back to path' : 'Home'}</a> <span id="nx"></span>`;
+    const finish = m => { if (!R.lab) { R.lab = 1; save(); } $('labdone').innerHTML = `<b>Stage complete.</b> ${m}`; $('nx').innerHTML = nextButton(); };
+    if (s.write) {
+      $('main').innerHTML = `<section class="band"><div><h1>${s.title}</h1><p>Stage ${n} of ${PROJECT.stages.length}. ${s.blurb}</p></div></section><section class="band lab"><div id="lab"></div><p class="say" id="labdone" role="status"></p></section><section class="band"><div class="row">${back}</div></section>`;
+      return LABS.write($('lab'), s.write, st, m => finish(esc(m)), id);
+    }
+    $('main').innerHTML = `<section class="band"><div class="two top"><div><h1>${s.title}</h1><p>Stage ${n} of ${PROJECT.stages.length}.</p>${s.scene}</div><aside><h3>To finish</h3><p>Copy the file, save it as <code>${s.file}</code>, and fill the gaps. Run <code>python ${s.file}</code> until every check passes. It then prints a stage code.</p><form id="cf"><label for="sc"><b>Stage code</b></label><input type="text" id="sc" autocomplete="off" maxlength="20" value="${R.lab ? s.code : ''}"><div class="row" style="margin-top:8px"><button class="go">Finish stage</button></div></form><p class="say" id="labdone" role="status"></p></aside></div></section>
+      <section class="band lab"><div><h2>Your file</h2><div class="row"><button class="go" id="cp">Copy the file</button><span class="small">Python 3.10 or later. No packages needed.</span></div><pre tabindex="0" style="max-height:560px;overflow:auto"><code id="src">Loading…</code></pre></div></section>
+      <section class="band"><div class="two top"><div><h2>Hints</h2>${s.hints.map((h, i) => `<details><summary>Hint ${i + 1}</summary><p>${h}</p></details>`).join('')}</div><div><h2>Then think about this</h2><p>${s.think}</p></div></div><div class="row" style="margin-top:28px">${back}</div></section>`;
+    let src = ''; fetch('projects/claims/' + s.file).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { src = t; if ($('src')) $('src').textContent = t; }).catch(() => { if ($('src')) $('src').textContent = 'The file did not load. Reload the page to try again.'; });
+    $('cp').onclick = async e => { if (!src) return; try { await navigator.clipboard.writeText(src); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Copying was blocked. Select the text below'; } };
+    $('cf').onsubmit = e => { e.preventDefault(); const ok = $('sc').value.trim().toUpperCase() === s.code; $('labdone').className = 'say' + (ok ? '' : ' bad'); ok ? finish('') : $('labdone').textContent = 'That is not the code. It appears once every check passes.'; };
+    if (R.lab) finish('');
   },
 
   capstone() {
     const r = roleOf(); if (!r) return go('home'); const id = 'capstone-' + r.id, R = rec(id), st = R.labState ||= {};
-    $('main').innerHTML = `<section class="band"><div><h1>Capstone</h1><p>This is the kind of problem a ${r.name} meets. There is no single right answer. You will be judged on whether your reasoning holds. Aim for 300 to 600 words.</p></div></section><section class="band lab"><div id="lab"></div><p class="say" id="labdone" role="status"></p></section><section class="band"><a class="btn" href="#path">Back to path</a></section>`;
-    LABS.write($('lab'), r.capstone, st, m => { $('labdone').innerHTML = `<b>Capstone complete.</b> ${esc(m)}`; if (!R.lab) { R.lab = 1; save(); } });
+    $('main').innerHTML = `<section class="band"><div><h1>Capstone</h1><p>This is the kind of problem a ${r.name} meets. There is no single right answer. You will be judged on whether your reasoning holds. Aim for 300 to 600 words.</p></div></section><section class="band lab"><div id="lab"></div><p class="say" id="labdone" role="status"></p></section><section class="band"><div class="row"><a class="btn" href="#path">Back to path</a><span id="nx"></span></div></section>`;
+    LABS.write($('lab'), r.capstone, st, m => { $('labdone').innerHTML = `<b>Capstone complete.</b> ${esc(m)}`; if (!R.lab) { R.lab = 1; save(); } $('nx').innerHTML = nextButton(); }, id);
+    if (R.lab) $('nx').innerHTML = nextButton();
   }
 };
 

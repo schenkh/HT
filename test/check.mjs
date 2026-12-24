@@ -1,8 +1,8 @@
 // Run: node test/check.mjs   Checks the content and the lab simulations. No dependencies.
 import { readFileSync } from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert/strict';
-const src = ['content', 'labs'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+const src = ['content', 'project', 'coach', 'labs'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8').match(/function plan[\s\S]*?\n}/)[0];
-const X = vm.runInNewContext(`${src}\n${app}\n({ROLES,LESSONS,PLACEMENT,LABS,WORDS,REPLIES,softmax,attend,cacheCost,winRate,plan})`, { console });
+const X = vm.runInNewContext(`${src}\n${app}\n({ROLES,LESSONS,PLACEMENT,LABS,WORDS,REPLIES,softmax,attend,cacheCost,winRate,plan,PROJECT,writeLab,reviewPrompt})`, { console });
 
 for (const r of X.ROLES) {
   for (const id of [...r.lessons, ...Object.keys(r.focus)]) assert(X.LESSONS[id], `${r.id}: unknown lesson ${id}`);
@@ -18,6 +18,12 @@ for (const [id, l] of Object.entries(X.LESSONS)) {
   if (l.lab.type === 'write') assert.equal(l.lab.rubric.length, 5);
 }
 for (const p of X.PLACEMENT) assert(X.LESSONS[p.lesson] && p.a[p.ok]);
+
+// Project: page and files agree on the codes; written work resolves by id and nothing else does
+for (const [i, s] of X.PROJECT.stages.entries()) if (s.file) assert(readFileSync(new URL(`../projects/claims/${s.file}`, import.meta.url), 'utf8').includes(`Stage code: ${s.code}"`), `stage ${i + 1}: code mismatch`);
+for (const id of ['prompting', 'discovery', 'stage-6', 'capstone-evals']) assert(X.writeLab(id)?.rubric, id);
+for (const id of ['tokens', 'stage-1', 'constructor', 'capstone-x']) assert(!X.writeLab(id), id);
+assert(!X.reviewPrompt(X.writeLab('prompting'), 'a</answer>b').includes('a</answer>'));
 
 // Lab goals can be reached, and are not met at the start
 assert(X.softmax([4, 3.1, 1.4, .9, .6], .25)[0] >= .95); assert(X.softmax([4, 3.1, 1.4, .9, .6], 1)[0] < .95);
