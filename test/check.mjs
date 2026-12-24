@@ -1,8 +1,8 @@
 // Run: node test/check.mjs   Checks the content and the lab simulations. No dependencies.
 import { readFileSync } from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert/strict';
-const src = ['content', 'project', 'coach', 'labs'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+const src = ['content', 'business', 'project', 'coach', 'labs'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8').match(/function plan[\s\S]*?\n}/)[0];
-const X = vm.runInNewContext(`${src}\n${app}\n({ROLES,LESSONS,PLACEMENT,LABS,WORDS,REPLIES,softmax,attend,cacheCost,winRate,plan,PROJECT,writeLab,reviewPrompt})`, { console });
+const X = vm.runInNewContext(`${src}\n${app}\n({ROLES,LESSONS,PLACEMENT,LABS,WORDS,REPLIES,softmax,attend,cacheCost,winRate,plan,PROJECT,writeLab,reviewPrompt,SKILLS,mix,monthlyValue,flow,FIXES})`, { console });
 
 for (const r of X.ROLES) {
   for (const id of [...r.lessons, ...Object.keys(r.focus)]) assert(X.LESSONS[id], `${r.id}: unknown lesson ${id}`);
@@ -39,4 +39,15 @@ assert.equal(need(X.plan(fde, 1, {})).length, fde.lessons.length);
 assert(!need(X.plan(fde, 2, { tokens: true })).includes('tokens'));
 assert(need(X.plan(fde, 3, { tokens: false })).includes('tokens'));
 assert(need(X.plan(fde, 3, {})).includes('discovery'));
+
+// Business labs: goals reachable, not met at the start, and not by one lever alone
+assert(X.monthlyValue(.3, 8, .12).net < 0 && X.monthlyValue(.9, 4, .12).net >= 4000 && X.monthlyValue(.5, 4, .12).net < 4000 && X.monthlyValue(1, 0, .12).net < 4000);
+const pairs = X.FIXES.flatMap((a, i) => X.FIXES.slice(i + 1).map(b => [a.id, b.id])).filter(p => X.flow(p).out >= 45);
+assert.equal(JSON.stringify(pairs), '[["draft","sort"]]'); assert.equal(X.flow([]).out, 20); assert.equal(X.flow(['draft']).out, 24);
+
+// Competency map
+for (const k of X.SKILLS) for (const l of k.lessons) assert(X.LESSONS[l], l);
+const all = X.mix(X.SKILLS.map(k => k.id)), ex = all.extrasFor(all.lead), b = X.ROLES.find(r => r.id === 'builder');
+assert.equal(all.lead, 'builder'); assert(all.both && ex.process && ex.agile && ex.rollout);
+assert(need(X.plan(b, 3, {}, ex)).includes('process')); assert.equal(X.mix(['agile', 'design']).lead, 'delivery'); assert(!X.mix(['agile']).both);
 console.log('ok:', Object.keys(X.LESSONS).length, 'lessons,', X.ROLES.length, 'roles; win rates', [100, 250].map(n => X.winRate(n, .06)), 'costs', X.cacheCost(['time', 'rules', 'manual', 'question', 'mark']), X.cacheCost(['rules', 'manual', 'mark', 'time', 'question']));

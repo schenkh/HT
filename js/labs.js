@@ -38,6 +38,25 @@ function winRate(n, gap, runs = 2000) {
   return win / runs;
 }
 
+// Monthly net value of an AI drafting tool: 2,000 tasks, 12 minutes each by hand, $40 an hour.
+// Review catches errors: each 3 minutes cuts what slips through by about two thirds. A miss costs $60.
+function monthlyValue(adoption, review, draftErrors) {
+  const slip = draftErrors * Math.exp(-review / 3), each = (12 - review) / 60 * 40 - .06 - slip * 60;
+  return { slip, each, net: 2000 * adoption * each - 1500 };
+}
+
+// A claims process that receives 50 cases a day. Output is set by the slowest step.
+const FIXES = [
+  { id: 'draft', name: 'AI drafts the decision letter', eff: { Draft: 100 } },
+  { id: 'intake', name: 'AI reads and files incoming mail', eff: { Intake: 200 } },
+  { id: 'sort', name: 'Clear cases get a short review, unusual ones a full review', eff: { Review: 48 } },
+  { id: 'send', name: 'AI sends letters automatically', eff: { Send: 300 } }
+];
+function flow(on) {
+  const cap = { Intake: 60, Draft: 20, Review: 24, Send: 80 }; for (const f of FIXES) if (on.includes(f.id)) Object.assign(cap, f.eff);
+  const out = Math.min(50, ...Object.values(cap)); return { cap, out, slow: out < 50 ? Object.keys(cap).find(k => cap[k] === out) : null };
+}
+
 const POLICY = 'Refunds within 30 days, with a receipt. Delivery takes 3 to 5 business days. There is no phone support.';
 const REPLIES = [ // key: correct label; judge: verdict from a simulated judge that favours long, warm replies
   { q: 'Can I return shoes I bought 10 days ago?', r: 'Yes, if you have the receipt.', key: 1, judge: 0 },
@@ -154,6 +173,29 @@ const LABS = {
       $('nb').innerHTML = bars(N.filter(k => seen[g][k] != null).map(k => [k + ' cases', seen[g][k], k === n]));
       if (g === 6 && w >= .95 && winRate(N[N.indexOf(n) - 1], .06) < .95) { st.a = 1; $('g1').classList.add('met'); done(`${n} cases for a 6-point gap. Try 3 points: even 500 cases leave real doubt. Running both prompts on the same cases usually needs fewer.`); } };
     el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.g) g = +b.dataset.g; if (b.dataset.n) n = +b.dataset.n; draw(); }; if (st.a) n = 250; draw();
+  },
+
+  value(el, _, st, done) {
+    el.innerHTML = `<h2>Save the business case</h2><div class="two top"><div><p>A support team handles 2,000 requests a month at 12 minutes each. An AI tool now drafts the replies. The demo looked great. Move the sliders until it is worth at least $4,000 a month.</p>
+      ${slider('v0', 'People who use it, %', 10, 100, 5, 30)}${slider('v1', 'Minutes of review per draft', 0, 12, .5, 8)}${slider('v2', 'Drafts with a mistake, %', 2, 20, 1, 12)}</div>
+      <div aria-live="polite"><span class="big" id="net"></span><p>net value a month</p><p id="vm"></p><p class="goal" id="g1">Goal: $4,000 a month, with drafts no better than today: 12% with a mistake.</p><p class="small">Example figures: staff $40 an hour, running costs $1,500 a month, $60 for each mistake that reaches a customer. More review catches more mistakes.</p></div></div>`;
+    const usd = x => (x < 0 ? '−$' : '$') + Math.abs(Math.round(x)).toLocaleString('en');
+    const draw = () => { const [a, r, e] = [0, 1, 2].map(i => +$('v' + i).value); [a, r, e].forEach((v, i) => $('v' + i + '-v').textContent = v); const x = monthlyValue(a / 100, r, e / 100);
+      $('net').textContent = usd(x.net); $('vm').textContent = `Each task handled is worth ${x.each < 0 ? '−' : ''}$${Math.abs(x.each).toFixed(2)}. ${(x.slip * 100).toFixed(1)}% of replies reach a customer with a mistake.`;
+      if (x.net >= 4000 && e >= 12) st.a = 1; $('g1').classList.toggle('met', !!st.a); if (st.a) done('Adoption did most of the work. Review has a sweet spot: too little lets mistakes out, too much eats the saving.'); };
+    [0, 1, 2].forEach(i => $('v' + i).oninput = draw); draw();
+  },
+
+  flow(el, _, st, done) {
+    st.on ||= [];
+    el.innerHTML = `<h2>Find the bottleneck</h2><div class="two top"><div><p>Fifty claims arrive each day. You have the budget for <b>two</b> changes. Get at least 45 out of the door.</p>${FIXES.map((f, i) => `<label class="choice"><input type="checkbox" id="fx${i}" value="${f.id}"><span>${f.name}</span></label>`).join('')}<p id="full" role="status"></p></div>
+      <div aria-live="polite"><span class="big" id="out"></span><p>claims finished a day</p><div class="bars" id="fb"></div><p id="fm"></p></div></div>`;
+    const draw = () => { const x = flow(st.on), max = 100; FIXES.forEach((f, i) => { $('fx' + i).checked = st.on.includes(f.id); $('fx' + i).disabled = !st.on.includes(f.id) && st.on.length >= 2; });
+      $('full').textContent = st.on.length >= 2 ? 'Budget spent. Untick one to try another.' : ''; $('out').textContent = x.out;
+      $('fb').innerHTML = Object.entries(x.cap).map(([k, v]) => `<div class="${k === x.slow ? 'hot' : ''}"><span>${k}</span><i style="width:${Math.min(100, v / max * 100)}%"></i><span>${v}</span></div>`).join('');
+      $('fm').textContent = x.slow ? `${x.slow} is the slowest step. ${50 - x.out} claims join the queue every day.` : 'Everything that arrives gets finished.'; save();
+      if (x.out >= 45) done('Drafting alone, five times faster, moved output from 20 to 24. The gain came when review could keep up.'); };
+    el.onchange = e => { const v = e.target.value; st.on = e.target.checked ? [...st.on, v] : st.on.filter(k => k !== v); draw(); }; draw();
   },
 
   write(el, lab, st, done, id) {

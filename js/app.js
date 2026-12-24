@@ -48,12 +48,12 @@ async function connect() { // private per-person copy when hosted on claude.ai
 const roleOf = () => ROLES.find(r => r.id === S.role);
 const rec = id => S.lessons[id] ||= {};
 const isDone = id => /^(capstone|stage)-/.test(id) ? !!S.lessons[id]?.lab : !!(S.lessons[id]?.lab && S.lessons[id]?.quiz);
-function plan(role, level, placed) {
-  return role.lessons.map(id => { const l = LESSONS[id], missed = placed[id] === false, core = !!role.focus[id];
-    const need = missed || l.tier >= level || core;
-    return { id, need, why: missed ? 'Added from your placement check' : role.focus[id] || '' }; });
+function plan(role, level, placed, extra = {}) {
+  return [...role.lessons, ...Object.keys(extra).filter(id => !role.lessons.includes(id))].map(id => { const l = LESSONS[id], missed = placed[id] === false, core = !!role.focus[id];
+    const need = missed || l.tier >= level || core || !!extra[id];
+    return { id, need, why: missed ? 'Added from your placement check' : role.focus[id] || (extra[id] ? `Added for your background in ${extra[id][0].toLowerCase() + extra[id].slice(1)}` : '') }; });
 }
-const steps = () => { const r = roleOf(); return [...plan(r, S.level, S.placed), { id: 'capstone-' + r.id, need: true, why: '' }, ...(r.id === PROJECT.role ? PROJECT.stages.map((_, i) => ({ id: 'stage-' + (i + 1), need: true, why: '' })) : [])]; };
+const steps = () => { const r = roleOf(); return [...plan(r, S.level, S.placed, S.extraFor === r.id ? S.extra : {}), { id: 'capstone-' + r.id, need: true, why: '' }, ...(r.id === PROJECT.role ? PROJECT.stages.map((_, i) => ({ id: 'stage-' + (i + 1), need: true, why: '' })) : [])]; };
 const nextUp = () => steps().find(x => x.need && !isDone(x.id));
 const link = id => id.startsWith('capstone-') ? '#capstone' : id.startsWith('stage-') ? '#' + id : '#lesson-' + id;
 const about = id => id.startsWith('capstone-') ? { title: 'Capstone: ' + roleOf().capstone.title, blurb: 'A realistic brief with no single right answer.' } : id.startsWith('stage-') ? PROJECT.stages[id.slice(6) - 1] : LESSONS[id];
@@ -62,12 +62,12 @@ const nextButton = (label = 'Next') => { const n = roleOf() && nextUp(); return 
 const PAGES = {
   home() {
     $('main').innerHTML = `<section class="band"><div class="two"><div id="hero"></div><div><h1>Learn AI by doing the job</h1>
-      <p>Pick a role Anthropic is hiring for. Get a path of short, hands-on lessons that fits what you already know. Finish with a piece of work you could show someone.</p>
+      <p>Pick a role, or start from the skills you already have. Get a path of short, hands-on lessons that fits what you already know. Finish with a piece of work you could show someone.</p>
       <p>This simplified figure shows how a model works out what “it” means. Change one word:</p>
       <div class="row" role="group" aria-label="Sentence ending"><button id="hb">it was too big</button><button id="hs">it was too small</button></div>
-      <a class="btn go" href="${S.role ? '#path' : '#roles'}">${S.role ? 'Continue your path' : 'Choose your role'}</a></div></div></section>
-      <section class="band roles" id="roles"><h2>Four roles, four paths</h2><div class="list">${ROLES.map(r => `<a class="role" href="#start-${r.id}"><h3>${r.name}</h3><p>${r.does}</p><span class="n"><b>${r.open}</b>${r.open === 1 ? 'listing' : 'listings'}</span></a>`).join('')}</div><p style="margin-top:14px">Listings on Anthropic’s job board on 24 December 2026, including senior and regional versions.</p></section>
-      <section class="band"><div class="two top"><div><h2>Every lesson has you do something</h2><p>You read for a few minutes, then work in a lab: steer an attention head, cut a bill by reordering a prompt, act as the code around an agent, catch a biased grader. Three questions check it stuck, and a short script takes it to your own machine.</p></div>
+      <a class="btn go" href="${S.role ? '#path' : '#roles'}">${S.role ? 'Continue your path' : 'Choose your role'}</a> <a class="btn" href="#skills">Start from my skills</a></div></div></section>
+      <section class="band roles" id="roles"><h2>Six roles, six paths</h2><div class="list">${ROLES.map(r => `<a class="role" href="#start-${r.id}"><h3>${r.name}</h3><p>${r.does}</p><span class="n"><b>${r.open}</b>${r.related ? 'related listings' : 'listings'}</span></a>`).join('')}</div><p style="margin-top:14px">Listings on Anthropic’s job board on 24 December 2026, including senior and regional versions. Product Builder and Delivery Lead are common market names, not Anthropic titles, so those count the closest listings. Not sure which fits? <a href="#skills" style="color:#fff">Start from your skills</a>.</p></section>
+      <section class="band"><div class="two top"><div><h2>Every lesson has you do something</h2><p>You read for a few minutes, then work in a lab: steer an attention head, cut a bill by reordering a prompt, act as the code around an agent, rescue a business case. Three questions check it stuck, and a script or template takes it into your own work.</p></div>
       <div><h2>The path changes with you</h2><p>Your level and a placement check decide which lessons are required. Skills central to your role always stay in. Everything else you already know becomes optional.</p></div></div></section>`;
     const show = b => { plate($('hero'), attend(b ? [3.2, .2, .4] : [.2, 3.2, .4]), b ? 'big' : 'small'); $('hb').classList.toggle('on', b); $('hs').classList.toggle('on', !b); $('hb').setAttribute('aria-pressed', b); $('hs').setAttribute('aria-pressed', !b); };
     $('hb').onclick = () => show(true); $('hs').onclick = () => show(false); show(true);
@@ -76,13 +76,27 @@ const PAGES = {
   start(id) {
     const r = ROLES.find(x => x.id === id); if (!r) return go('home');
     const picks = {}; let level = S.role === id ? S.level : 1; const qs = PLACEMENT.filter(p => r.lessons.includes(p.lesson));
-    const draw = () => { $('main').innerHTML = `<section class="band"><div><h1>${r.name}</h1><p>${r.does} <a href="${r.url}">Read a current listing</a></p></div></section><section class="band lab"><form id="f"><fieldset><legend><h2>Where are you starting from?</h2></legend>${LEVELS.map(l => `<label class="choice"><input type="radio" name="level" id="lv${l.id}" value="${l.id}" ${l.id === level ? 'checked' : ''}><span><b>${l.name}</b><small>${l.text}</small></span></label>`).join('')}</fieldset>
+    const draw = () => { $('main').innerHTML = `<section class="band"><div><h1>${r.name}</h1><p>${r.does} <a href="${r.url}">Read ${r.related ? 'the closest Anthropic listing' : 'a current listing'}</a></p>${r.aka ? `<p><b>Titles to search for:</b> ${r.aka.join(', ')}.</p>` : ''}</div></section><section class="band lab"><form id="f"><fieldset><legend><h2>Where are you starting from?</h2></legend>${LEVELS.map(l => `<label class="choice"><input type="radio" name="level" id="lv${l.id}" value="${l.id}" ${l.id === level ? 'checked' : ''}><span><b>${l.name}</b><small>${l.text}</small></span></label>`).join('')}</fieldset>
       <div id="pl"></div><button class="go">Build my path</button> <span id="err" role="alert"></span></form></section>`;
       const pl = () => { $('pl').innerHTML = level === 1 ? '' : `<h2>Placement check</h2><p>Answer without looking anything up. A miss adds that lesson to your path.</p>` + qs.map((p, i) => `<fieldset><legend>${p.q}</legend>${p.a.map((a, j) => `<label class="choice"><input type="radio" name="p${i}" id="p${i}-${j}" value="${j}" ${picks[i] === j ? 'checked' : ''}><span>${a}</span></label>`).join('')}</fieldset>`).join(''); };
       pl(); $('f').onchange = e => { if (e.target.name === 'level') { level = +e.target.value; pl(); } else picks[+e.target.name.slice(1)] = +e.target.value; };
       $('f').onsubmit = e => { e.preventDefault(); if (level > 1 && qs.some((_, i) => picks[i] == null)) { $('err').textContent = 'Answer every placement question first. A guess is fine.'; return; }
         S.role = id; S.level = level; S.placed = level > 1 ? Object.fromEntries(qs.map((p, i) => [p.lesson, picks[i] === p.ok])) : {}; save(); go('path'); }; };
     draw();
+  },
+
+  skills() {
+    let picked = S.skills || [];
+    $('main').innerHTML = `<section class="band"><div><h1>Start from what you already do</h1><p>Tick everything you have done for real, even if it was never your title. Order matters a little: tick your strongest first.</p></div></section>
+      <section class="band lab"><div class="two top"><form id="sk"></form><div id="res" aria-live="polite"></div></div></section>`;
+    $('sk').innerHTML = SKILLS.map(k => `<label class="choice"><input type="checkbox" id="sk-${k.id}" value="${k.id}" ${picked.includes(k.id) ? 'checked' : ''}><span><b>${k.name}</b><small>${k.did}</small></span></label>`).join('');
+    const draw = () => { if (!picked.length) { $('res').innerHTML = '<h2>Your mix</h2><p>Your skills will show up here with what each one turns into when AI is involved.</p>'; return; }
+      const m = mix(picked), card = id => ROLES.find(r => r.id === id), L = card(m.lead), O = card(m.other);
+      $('res').innerHTML = `<h2>${m.both ? `${L.name} who can also ${m.lead === 'builder' ? 'deliver' : 'shape the product'}` : L.name}</h2><p>${m.both ? 'You cover both deciding what to build and getting it into use. Lead with one, and use the other to stand out.' : L.does}</p><p><b>Titles to search for:</b> ${[...L.aka, ...(m.both ? O.aka.slice(0, 2) : [])].join(', ')}.</p>
+        <ul class="crit">${picked.map(i => SKILLS.find(k => k.id === i)).map(k => `<li><b>${k.name}</b><br>${k.now}<br><small>Learn: ${k.lessons.map(l => LESSONS[l].title).join('; ')}</small></li>`).join('')}</ul>
+        <div class="row"><button class="go" data-r="${m.lead}">Build my ${L.name} path</button>${m.both ? `<button data-r="${m.other}">Lead with ${O.name} instead</button>` : ''}</div>`; };
+    $('sk').onchange = e => { const v = e.target.value; picked = e.target.checked ? [...picked, v] : picked.filter(x => x !== v); S.skills = picked; save(); draw(); };
+    $('res').onclick = e => { const r = e.target.dataset.r; if (!r) return; S.extraFor = r; S.extra = mix(picked).extrasFor(r); save(); go('start-' + r); }; draw();
   },
 
   path() {
@@ -101,7 +115,7 @@ const PAGES = {
     $('main').innerHTML = `<section class="band"><div class="two top"><div><h1>${l.title}</h1>${l.body}</div><aside>${r?.focus[id] ? `<h3>Why it is on your path</h3><p>${r.focus[id]}</p>` : ''}<h3>To finish</h3><p id="todo"></p><div id="tutor" hidden><h3><label for="ask-in">Stuck? Ask Claude about this lesson</label></h3><form id="tf"><input type="text" id="ask-in" maxlength="500" autocomplete="off"><div class="row" style="margin-top:8px"><button>Ask</button></div></form><p id="answer" role="status"></p></div></aside></div></section>
       <section class="band lab"><div id="lab"></div><p class="say" id="labdone" role="status"></p></section>
       <section class="band"><div><h2>Check it stuck</h2><form id="quiz">${l.quiz.map((q, i) => `<fieldset id="qf${i}"><legend>${q.q}</legend>${q.a.map((a, j) => `<label class="choice"><input type="radio" name="q${i}" id="q${i}-${j}" value="${j}"><span>${a}</span></label>`).join('')}<p class="say" id="qw${i}"></p></fieldset>`).join('')}<button class="go">Check answers</button> <span id="qerr" role="status"></span></form></div></section>
-      <section class="band" style="padding-top:0"><div><h2>On your machine</h2><pre tabindex="0"><code>${esc(l.code)}</code></pre><div class="row"><button id="cp">Copy</button><a href="${DOCS + l.docs[1]}">Claude docs: ${l.docs[0]}</a></div><p class="small">${l.codeNote}</p></div></section>
+      <section class="band" style="padding-top:0"><div><h2>${l.template ? 'Take it with you' : 'On your machine'}</h2><pre tabindex="0"><code>${esc(l.code)}</code></pre><div class="row"><button id="cp">Copy</button><a href="${DOCS + l.docs[1]}">Claude docs: ${l.docs[0]}</a></div><p class="small">${l.codeNote}</p></div></section>
       <section class="band" style="padding-top:0"><div class="row"><a class="btn" href="${r ? '#path' : '#home'}">${r ? 'Back to path' : 'Choose a role'}</a><span id="nx"></span></div></section>`;
     const status = () => { $('todo').textContent = isDone(id) ? 'You have finished this lesson. Redo anything you like.' : `${R.lab ? 'Lab done.' : 'Complete the lab.'} ${R.quiz ? 'Questions done.' : 'Answer all three questions correctly.'}`;
       $('nx').innerHTML = isDone(id) ? nextButton() : ''; };
@@ -135,7 +149,7 @@ const PAGES = {
 
   capstone() {
     const r = roleOf(); if (!r) return go('home'); const id = 'capstone-' + r.id, R = rec(id), st = R.labState ||= {};
-    $('main').innerHTML = `<section class="band"><div><h1>Capstone</h1><p>This is the kind of problem a ${r.name} meets. There is no single right answer. You will be judged on whether your reasoning holds. Aim for 300 to 600 words.</p></div></section><section class="band lab"><div id="lab"></div><p class="say" id="labdone" role="status"></p></section><section class="band"><div class="row"><a class="btn" href="#path">Back to path</a><span id="nx"></span></div></section>`;
+    $('main').innerHTML = `<section class="band"><div><h1>Capstone</h1><p>This is the kind of problem ${/^[AEIOU]/.test(r.name) ? 'an' : 'a'} ${r.name} meets. There is no single right answer. You will be judged on whether your reasoning holds. Aim for 300 to 600 words.</p></div></section><section class="band lab"><div id="lab"></div><p class="say" id="labdone" role="status"></p></section><section class="band"><div class="row"><a class="btn" href="#path">Back to path</a><span id="nx"></span></div></section>`;
     LABS.write($('lab'), r.capstone, st, m => { $('labdone').innerHTML = `<b>Capstone complete.</b> ${esc(m)}`; if (!R.lab) { R.lab = 1; save(); } $('nx').innerHTML = nextButton(); }, id);
     if (R.lab) $('nx').innerHTML = nextButton();
   }
@@ -144,7 +158,7 @@ const PAGES = {
 const go = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
 function render() {
   const h = location.hash.slice(1) || 'home', i = h.indexOf('-'), page = i < 0 ? h : h.slice(0, i), arg = i < 0 ? '' : h.slice(i + 1);
-  $('nav').innerHTML = `<a href="#roles">Roles</a>${S.role ? '<a href="#path">My path</a>' : ''}`;
+  $('nav').innerHTML = `<a href="#roles">Roles</a><a href="#skills">My skills</a>${S.role ? '<a href="#path">My path</a>' : ''}`;
   (Object.hasOwn(PAGES, page) ? PAGES[page] : PAGES.home)(arg);
   if (h === 'roles') $('roles').scrollIntoView(); else scrollTo(0, 0);
 }

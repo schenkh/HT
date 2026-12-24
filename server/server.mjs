@@ -7,7 +7,7 @@ import Anthropic from '@anthropic-ai/sdk';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const env = process.env, PORT = +(env.PORT || 8080), PER_VISITOR = +(env.COACH_PER_VISITOR || 20), PER_DAY = +(env.COACH_PER_DAY || 200);
 const { LESSONS, LEVELS, writeLab, reviewPrompt, tutorPrompt, validReview } = vm.runInNewContext(
-  ['content', 'project', 'coach'].map(f => readFileSync(path.join(ROOT, `js/${f}.js`), 'utf8')).join('\n') + '\n({LESSONS,LEVELS,writeLab,reviewPrompt,tutorPrompt,validReview})');
+  ['content', 'business', 'project', 'coach'].map(f => readFileSync(path.join(ROOT, `js/${f}.js`), 'utf8')).join('\n') + '\n({LESSONS,LEVELS,writeLab,reviewPrompt,tutorPrompt,validReview})');
 const client = env.ANTHROPIC_API_KEY ? new Anthropic({ maxRetries: 1, timeout: 90_000 }) : null; // no key: site works, feedback is hidden
 
 // Limits are held in memory: they reset at midnight UTC and when the process restarts. Run one instance.
