@@ -64,3 +64,7 @@ These facts will go stale. They are in `js/content.js`, `js/business.js` and `js
 The reference solutions in `test/solutions/` are visible to anyone who can read this repository.
 
 Lesson times are estimates, set in `js/work.js`. The job title guide is a general one, not drawn from data. “Report a problem” opens a public GitHub issue here.
+
+## Workshops
+
+`workshops/` holds one file per topic, in up to three languages. See `workshops/README.md`.

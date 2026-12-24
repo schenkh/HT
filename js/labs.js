@@ -92,9 +92,10 @@ const bars = rows => rows.map(([n, v, hot]) => `<div class="${hot ? 'hot' : ''}"
 const slider = (id, label, min, max, step, v) => `<label class="slide" for="${id}"><span>${label}</span><b id="${id}-v">${v}</b><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
 const $ = id => document.getElementById(id);
 // Copy, or show the text ready to copy by hand when the browser says no.
-async function copyText(b, text, ok = 'Copied') {
+function saveFile(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+async function copyText(b, text, ok = 'Copied', byhand = 'Copy the selected text') {
   try { await navigator.clipboard.writeText(text); b.textContent = ok; }
-  catch { let t = $('byhand'); if (!t) { t = document.createElement('textarea'); t.id = 'byhand'; t.readOnly = true; t.setAttribute('aria-label', 'Text to copy'); } b.closest('.row').after(t); t.value = text; t.focus(); t.select(); b.textContent = 'Copy the selected text'; }
+  catch { let t = $('byhand'); if (!t) { t = document.createElement('textarea'); t.id = 'byhand'; t.readOnly = true; t.setAttribute('aria-label', 'Text to copy'); } b.closest('.row').after(t); t.value = text; t.focus(); t.select(); b.textContent = byhand; }
 }
 
 // Each lab: (element, lesson.lab, store, done, id). `store` is saved between visits; done() marks the lab complete.

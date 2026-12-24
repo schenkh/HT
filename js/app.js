@@ -39,7 +39,7 @@ async function connect() { // private per-person copy when hosted on claude.ai
       for (const k in other.lessons) { const o = other.lessons[k], n = newer.lessons[k]; if (!n || !o) continue;
         const text = n.labState?.text || o.labState?.text;
         L[k] = { ...o, ...n, labState: { ...o.labState, ...n.labState, ...(text ? { text } : {}) } }; }
-      S = { ...newer, lessons: L };
+      S = { ...newer, lessons: L, room: { ...other.room, ...newer.room } };
       if (S.role && /^(path|capstone|case)$/.test(wanted) && location.hash === '#home') go(wanted);
       else if (!location.hash.startsWith('#start')) { const f = document.activeElement, id = f?.id, at = f?.selectionStart, y = scrollY; render(); if (id && $(id)) { $(id).focus(); try { $(id).setSelectionRange(at, at); } catch {} } scrollTo(0, y); } }
     cloud = ref; if (S.role) save(); } catch {}
@@ -157,7 +157,9 @@ const PAGES = {
     if (R.lab) finish('');
   },
 
-  workshop() { workshopPage($('main')); },
+  workshop(arg) { workshopPage('workshop', arg); },
+  room(arg) { workshopPage('room', arg); },
+  guide(arg) { workshopPage('guide', arg); },
 
   capstone() {
     const r = roleOf(); if (!r) return go('home'); const id = 'capstone-' + r.id, R = rec(id), st = R.labState ||= {};
@@ -177,14 +179,17 @@ const PAGES = {
       <section class="band noprint"><div class="row"><a class="btn" href="#path">Back to path</a>${nextButton('Next', id, false)}</div></section>`;
     const plain = t => t.replace(/<\/?q>/g, '"').replace(/<[^>]+>/g, ''), md = `# ${c.title}\n\n${r.name}. ${note}\n\n## The situation\n\n${plain(c.brief)}\n\n## My answer\n\n${w.text}\n`;
     $('pr').onclick = () => print(); $('cp').onclick = e => copyText(e.target, md);
-    $('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = 'case-study.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    $('dl').onclick = () => saveFile('case-study.md', md);
   }
 };
 
+const ABOUT = $('about').innerHTML;
 const go = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
 function render() {
   const h = location.hash.slice(1) || 'home', i = h.indexOf('-'), page = i < 0 ? h : h.slice(0, i), arg = i < 0 ? '' : h.slice(i + 1);
-  $('nav').innerHTML = `<a href="#roles">Roles</a><a href="#skills">My skills</a>${S.role ? '<a href="#path">My path</a>' : ''}`;
+  const live = /^(workshop|room|guide)$/.test(page) && workshopAt(arg); document.documentElement.lang = live ? live.lang : 'en';
+  $('about').innerHTML = live ? live.T.foot : ABOUT; $('saved').hidden = !!live; $('report').parentElement.hidden = !!live;
+  $('nav').innerHTML = live ? live.has.map(l => `<a href="#${page}-${live.id}-${l}" lang="${l}" ${l === live.lang ? 'aria-current="page"' : ''} aria-label="${WT[l].name}"><span class="full">${WT[l].name}</span><span class="abbr">${WT[l].short}</span></a>`).join('') : `<a href="#roles">Roles</a><a href="#skills">My skills</a>${S.role ? '<a href="#path">My path</a>' : ''}${window.claude ? '<a href="#guide-case">Workshop draft</a>' : ''}`; // the last link shows only in the private claude.ai copy
   (Object.hasOwn(PAGES, page) ? PAGES[page] : PAGES.home)(arg);
   $('report').href = 'https://github.com/schenkh/HT/issues/new?title=' + encodeURIComponent('Problem on: ' + h);
   if (h === 'roles') $('roles').scrollIntoView(); else scrollTo(0, 0);

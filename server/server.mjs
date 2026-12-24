@@ -49,7 +49,7 @@ async function coach(req) {
 }
 
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.py': 'text/plain' };
-const PUBLIC = /^\/(index\.html|css\/[\w.-]+\.css|js\/[\w.-]+\.js|projects\/claims\/[\w.-]+\.py)$/;
+const PUBLIC = /^\/(index\.html|css\/[\w.-]+\.css|(js|workshops)\/[\w.-]+\.js|projects\/claims\/[\w.-]+\.py)$/;
 const HEAD = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" };
 
 export const server = createServer(async (req, res) => {

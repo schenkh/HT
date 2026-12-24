@@ -1,5 +1,5 @@
 // Run: node test/check.mjs   Checks the content and the lab simulations. No dependencies.
-import { readFileSync } from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert/strict';
 const src = ['content', 'business', 'work', 'project', 'coach', 'labs'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8').match(/function plan[\s\S]*?\n}/)[0];
 const X = vm.runInNewContext(`${src}\n${app}\n({ROLES,LESSONS,PLACEMENT,LABS,WORDS,REPLIES,softmax,attend,cacheCost,winRate,plan,PROJECT,writeLab,reviewPrompt,SKILLS,mix,monthlyValue,flow,FIXES,SHEETS,EXAMPLES,TITLES,rankTitles,INTERVIEW,SCREEN,minutes})`, { console });
@@ -61,3 +61,16 @@ for (const id in X.EXAMPLES) assert(X.writeLab(id), id);
 for (const t of X.TITLES) for (const k of t.skills) assert(X.SKILLS.some(x => x.id === k)); assert.equal(X.rankTitles(['marketing'])[0].name, 'Product marketing manager, AI');
 assert.equal(X.SCREEN.filter(x => x.good).length, 3);
 console.log('ok:', Object.keys(X.LESSONS).length, 'lessons,', X.ROLES.length, 'roles; win rates', [100, 250].map(n => X.winRate(n, .06)), 'costs', X.cacheCost(['time', 'rules', 'manual', 'question', 'mark']), X.cacheCost(['rules', 'manual', 'mark', 'time', 'question']));
+
+// Workshops: every language of a topic has the same shape, every interface word exists, and no language leaks into another
+const wsrc = readdirSync(new URL('../workshops/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => readFileSync(new URL('../workshops/' + f, import.meta.url), 'utf8'));
+const { WORKSHOPS, WT, workshopAt } = vm.runInNewContext(`${wsrc.join('\n')}\n${readFileSync(new URL('../js/workshops.js', import.meta.url), 'utf8')}\n({WORKSHOPS,WT,workshopAt})`, {});
+const shape = v => typeof v === 'string' ? (assert(v.trim()), 's') : Array.isArray(v) ? v.map(shape) : v && typeof v === 'object' ? Object.keys(v).sort().map(k => [k, k === 'kind' || typeof v[k] === 'number' ? v[k] : shape(v[k])]) : typeof v, same = (a, b, m) => assert.equal(JSON.stringify(shape(a)), JSON.stringify(shape(b)), m);
+for (const l in WT) same(WT.en, WT[l], l);
+for (const [id, W] of Object.entries(WORKSHOPS)) { assert.match(id, /^[a-z]+$/); const langs = Object.keys(W.text);
+  for (const l of langs) { const X = W.text[l]; assert(WT[l], l); same(W.text[langs[0]], X, `${id} ${l}`); for (const k of X.steps) if (k.kind === 'judge') assert.equal(k.cases.length, W.key.length); }
+  for (const s of Object.values(W.sessions)) { assert(!s.start || !isNaN(new Date(s.start))); assert(!s.signup || s.signup.startsWith('https://')); } }
+const words = l => JSON.stringify([Object.values(WT[l]).map(String), ...Object.values(WORKSHOPS).map(w => w.text[l] || '')]);
+assert(!/[ыэъё]/i.test(words('uk')), 'Russian letters in Ukrainian'); assert(!/[іїєґ]/i.test(words('ru')), 'Ukrainian letters in Russian'); assert(!/[а-я]/i.test(words('en')), 'Cyrillic in English');
+assert.equal(workshopAt('case-uk').lang, 'uk'); assert.equal(workshopAt('constructor-xx').id, 'case');
+console.log('ok: workshops', Object.entries(WORKSHOPS).map(([k, w]) => `${k} (${Object.keys(w.text)})`).join(', '));

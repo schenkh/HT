@@ -13,8 +13,8 @@ const review = { kind: 'review', id: 'capstone-fde', text: 'my plan' };
 const on = await start({ ANTHROPIC_API_KEY: 'test', COACH_PER_VISITOR: '5', COACH_PER_DAY: '7', TRUST_PROXY: '1' }), off = await start({});
 try {
   const at = p => fetch(on.u + p).then(r => r.status);
-  for (const p of ['/', '/js/app.js', '/projects/claims/stage1.py']) assert.equal(await at(p), 200, p);
-  for (const p of ['/server/server.mjs', '/test/solutions/stage1.py', '/README.md', '/.git/config', '/js/..%2fserver%2fserver.mjs', '/%2e%2e/etc/passwd']) assert.equal(await at(p), 404, p);
+  for (const p of ['/', '/js/app.js', '/workshops/case-study.js', '/projects/claims/stage1.py']) assert.equal(await at(p), 200, p);
+  for (const p of ['/server/server.mjs', '/test/solutions/stage1.py', '/README.md', '/workshops/README.md', '/.git/config', '/js/..%2fserver%2fserver.mjs', '/%2e%2e/etc/passwd']) assert.equal(await at(p), 404, p);
   assert.deepEqual(await (await fetch(off.u + '/api/coach')).json(), { ok: false }); assert.equal((await post(off.u, review))[0], 503);
   // Bad requests cost nothing
   for (const b of ['{', 'null', {}, { ...review, id: 'tokens' }, { ...review, id: '__proto__' }, { ...review, text: 'x'.repeat(12001) }, { kind: 'ask', id: 'tokens', text: 'x'.repeat(501) }]) assert.equal((await post(on.u, b))[0], 400);

@@ -6,6 +6,7 @@ COPY index.html ./
 COPY css css
 COPY js js
 COPY projects projects
+COPY workshops workshops
 COPY server/server.mjs server/
 USER node
 EXPOSE 8080
