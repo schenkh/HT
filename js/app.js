@@ -157,6 +157,8 @@ const PAGES = {
     if (R.lab) finish('');
   },
 
+  workshop() { workshopPage($('main')); },
+
   capstone() {
     const r = roleOf(); if (!r) return go('home'); const id = 'capstone-' + r.id, R = rec(id), st = R.labState ||= {};
     $('main').innerHTML = `<section class="band"><div><h1>Capstone</h1><p>This is the kind of problem ${/^[AEIOU]/.test(r.name) ? 'an' : 'a'} ${r.name} meets. There is no single right answer. You will be judged on whether your reasoning holds. Aim for 300 to 600 words.</p></div></section><section class="band lab"><div id="lab"></div><p class="say" id="labdone" role="status"></p></section><section class="band"><div class="row"><a class="btn" href="#path">Back to path</a><span id="nx"></span></div></section>`;

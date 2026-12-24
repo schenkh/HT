@@ -82,3 +82,9 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:t
 @media(prefers-reduced-motion:no-preference){.bars i,.meter i{transition:width .2s}.plate path{transition:stroke-width .2s}}
 
 @media print{.bar,footer,.noprint{display:none!important}.band{padding:0 0 16px}body{font-size:12pt;background:#fff;color:#000}.sheet{border:0;padding:0;max-width:none;color:#000;background:#fff}}
+/* workshop */
+.paper{margin:0;background:var(--bg);border:1px solid var(--line);box-shadow:0 14px 40px #0b4f8a2b;padding:28px;font-size:16px}
+.paper .note{color:var(--red);border-top:1px solid var(--red);padding-top:4px;margin-left:30%;font-style:italic}
+.when{list-style:none;padding:0;max-width:860px;margin:0}.when li{display:grid;grid-template-columns:5em minmax(0,1fr);gap:16px;border-top:1px solid var(--line);padding:16px 0;margin:0}.when p{margin:0}.when li>b{color:var(--blue);font-size:20px;line-height:1.25}
+mark{background:light-dark(#fff1a8,#5a4a00);color:inherit;padding:2px 6px}
+[aria-disabled=true]{opacity:.55;pointer-events:none}
