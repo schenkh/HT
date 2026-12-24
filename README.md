@@ -27,6 +27,10 @@ Or build the `Dockerfile` and run it on any container host.
 
 Limits live in memory, so run one instance; a restart resets them. Also set a monthly spend limit in the Claude Console. Visitors can only submit an exercise id and their text, never a prompt of their own.
 
+## Free hosting
+
+GitHub Pages serves the site straight from a branch, with no key and no feedback from Claude. `.nojekyll` tells it to publish the files as they are.
+
 ## Test it
 
     node test/check.mjs         # content, path rules, lab maths
