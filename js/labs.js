@@ -151,14 +151,16 @@ const LABS = {
     }; draw();
   },
 
-  sort(el, lab, st, done) {
-    st.p ||= {};
-    el.innerHTML = `<h2>${lab.title}</h2><p>${lab.intro || 'Choose one for each case. You can change your mind.'}</p>` + lab.items.map((it, i) => `<div class="item"><p id="it${i}">${esc(it.t)}</p><div class="row" role="group" aria-labelledby="it${i}">${lab.bins.map((b, j) => `<button data-i="${i}" data-j="${j}">${b}</button>`).join('')}</div><p class="say" id="w${i}" role="status"></p></div>`).join('');
-    const show = i => { const p = st.p[i], it = lab.items[i]; if (p == null) return; el.querySelectorAll(`[data-i="${i}"]`).forEach(b => { b.classList.toggle('on', +b.dataset.j === p); b.setAttribute('aria-pressed', +b.dataset.j === p); });
-      const w = $('w' + i); w.className = 'say' + (p === it.ok ? '' : ' bad'); w.textContent = p === it.ok ? 'Yes. ' + it.why : 'Not that one. ' + it.why; };
-    const check = () => lab.items.every((it, i) => st.p[i] === it.ok) && done('All sorted.');
-    el.onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; st.p[b.dataset.i] = +b.dataset.j; show(+b.dataset.i); save(); check(); };
-    lab.items.forEach((_, i) => show(i)); check();
+  sort(el, lab, st, done) { // one card at a time; the finished ones stay readable below
+    st.p ||= {}; const N = lab.items.length, right = i => st.p[i] === lab.items[i].ok, next = () => lab.items.findIndex((_, i) => !right(i));
+    const draw = (i, focus) => { const all = i < 0, it = lab.items[i];
+      el.innerHTML = `<h2>${lab.title}</h2>${lab.intro ? `<p>${lab.intro}</p>` : ''}` + (all ? '' : `<div class="deck"><p class="count" aria-label="Card ${i + 1} of ${N}">${i + 1} / ${N}</p><p class="q" id="card" tabindex="-1">${esc(it.t)}</p><div class="bins">${lab.bins.map((b, j) => `<button class="choice big" data-j="${j}">${b}</button>`).join('')}</div><div id="why" role="status"></div></div>`) +
+        (all ? `<ul class="crit">${lab.items.map(x => `<li><b>${lab.bins[x.ok]}.</b> ${esc(x.t)}<br><small>${x.why}</small></li>`).join('')}</ul><div class="row"><button id="redo">Sort them again</button></div>` : '');
+      if (all) { $('redo').onclick = () => { for (const k in st.p) delete st.p[k]; save(); draw(0); }; return done('All sorted.'); }
+      if (focus) $('card').focus({ preventScroll: true });
+      el.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { st.p[i] = +b.dataset.j; save(); const ok = right(i); b.classList.add(ok ? 'right' : 'wrong'); if (!ok) { b.disabled = true; $('why').innerHTML = '<p class="say bad">Not that one. Try again.</p>'; return; }
+        el.querySelectorAll('[data-j]').forEach(x => x.disabled = true); $('why').innerHTML = `<div class="verdict"><h3>${lab.bins[it.ok]}.</h3><p>${it.why}</p><div class="row"><button class="go" id="on">${next() < 0 ? 'Finish' : 'Next'}</button></div></div>`; $('on').onclick = () => draw(next(), true); $('on').focus(); }); };
+    draw(next());
   },
 
   screen(el, lab, st, done) { // a screen to repair, then the sorting task

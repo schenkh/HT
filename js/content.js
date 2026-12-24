@@ -110,14 +110,7 @@ const ROLES = [
   }
 ];
 
-const PLACEMENT = [
-  { lesson: 'tokens', q: 'A model gives a wrong answer in a confident tone. What does the tone tell you?', a: ['The model checked the answer', 'Nothing reliable about whether it is right', 'The answer appeared in its training data'], ok: 1 },
-  { lesson: 'prompting', q: 'Your prompt says “be concise” and replies are still too long. What is the best first fix?', a: ['Say who reads the reply, what they need from it, and the length', 'Write “be concise” in capitals', 'Repeat the instruction at the start and end'], ok: 0 },
-  { lesson: 'context', q: 'You put the current time at the top of a long system prompt. What happens to prompt caching?', a: ['Only the time is reprocessed', 'It works as before', 'Everything after the time misses the cache'], ok: 2 },
-  { lesson: 'tools', q: 'Claude replies with a tool_use block. Who runs the tool?', a: ['Claude runs it on Anthropic’s servers, always', 'Your code runs it and sends back a tool_result', 'The SDK ignores it unless you retry'], ok: 1 },
-  { lesson: 'graders', q: 'What should you do before relying on a model as a grader?', a: ['Ask it to explain its scores', 'Use the largest model available', 'Compare its verdicts with human labels on the same cases'], ok: 2 },
-  { lesson: 'noise', q: 'Prompt B beats prompt A by 3 points on 50 cases. What do you conclude?', a: ['Very little: that gap is well within noise', 'B is better', 'A has a bug'], ok: 0 }
-];
+const PLACEMENT = [];
 
 const LESSONS = {
   tokens: {
@@ -137,12 +130,7 @@ for text in ["cat", "antidisestablishmentarianism", "你好,世界", "x = [1,2,3
     ).input_tokens
     print(n, text)`,
     codeNote: 'The count includes a few tokens of message formatting. You steer current Claude models with instructions and effort, not temperature.',
-    docs: ['Token counting', 'build-with-claude/token-counting'],
-    quiz: [
-      { q: 'Lowering the temperature does what to a wrong answer that is already the top choice?', a: ['Makes it more likely to appear', 'Corrects it', 'Has no effect on it'], ok: 0, why: 'Low temperature sharpens whatever the model already favours, right or wrong.' },
-      { q: 'What is the most dependable way to get facts about your own company right?', a: ['Ask the model to be accurate', 'Ask the same question three times', 'Put the relevant source text in the request'], ok: 2, why: 'The model can only work from training data and what you send. Private facts have to be sent.' },
-      { q: 'Why can two texts of equal length in characters cost different amounts?', a: ['One was sent at a busier time', 'They split into different numbers of tokens', 'The price depends on the topic'], ok: 1, why: 'You pay per token, and code or less common scripts often split into more of them.' }
-    ]
+    docs: ['Token counting', 'build-with-claude/token-counting']
   },
   attention: {
     tier: 1, title: 'Attention', blurb: 'How each word decides which other words matter.',
@@ -167,12 +155,7 @@ print(w.round(2), w.sum(axis=-1))   # each row sums to 1
 
 # Exercise: add a mask so token i cannot look at tokens after i.`,
     codeNote: 'Text generators use that mask during training and generation, because later tokens do not exist yet.',
-    docs: ['Context windows', 'build-with-claude/context-windows'],
-    quiz: [
-      { q: 'What do the attention weights for one token add up to?', a: ['The number of tokens', '1', 'It varies by layer'], ok: 1, why: 'Softmax turns the scores into shares of a whole.' },
-      { q: 'Which pair is multiplied to decide how much one token attends to another?', a: ['Key and value', 'Query and value', 'Query and key'], ok: 2, why: 'Query meets key to give the weight. The value is what gets passed along.' },
-      { q: 'You add 50 irrelevant pages to a request. What is the practical risk?', a: ['Relevant passages compete with more distractors', 'The model reads only the first pages', 'None, if the answer is in there somewhere'], ok: 0, why: 'More material means more places for attention to go. Send what the task needs.' }
-    ]
+    docs: ['Context windows', 'build-with-claude/context-windows']
   },
   prompting: {
     tier: 1, title: 'Writing instructions that work', blurb: 'Brief the model as you would a capable new colleague.',
@@ -212,12 +195,7 @@ for note in notes:
     )
     print("".join(b.text for b in r.content if b.type == "text"), "\\n---")`,
     codeNote: 'Sample notes are invented. Check that the second message never states a dose.',
-    docs: ['Build with Claude', 'build-with-claude/overview'],
-    quiz: [
-      { q: 'Which instruction will generalise best?', a: ['NEVER use ellipses!!!', 'Avoid ellipses: a speech engine reads this aloud and cannot pronounce them', 'Do not use ellipses, dashes, or symbols'], ok: 1, why: 'With the reason, the model can also avoid other things a speech engine would stumble on.' },
-      { q: 'All three of your examples happen to mention London. What might go wrong?', a: ['Outputs may drift toward London', 'The examples are ignored', 'The request is rejected'], ok: 0, why: 'Models pick up patterns you did not intend. Vary everything that should vary.' },
-      { q: 'You changed a prompt and one bad output is now good. What next?', a: ['Ship it, since the failure is fixed', 'Try it on two more examples like that one', 'Rerun your other cases to see what else changed'], ok: 2, why: 'A fix for one case can break others. That is why you need a test set.' }
-    ]
+    docs: ['Build with Claude', 'build-with-claude/overview']
   },
   context: {
     tier: 2, title: 'Context, caching and cost', blurb: 'What goes in the request, in what order, and what it costs.',
@@ -246,12 +224,7 @@ def ask(question):
 ask("How do I reset the device?")
 ask("What does the red light mean?")     # should show a large read`,
     codeNote: 'If the second call reads zero tokens, something before the marker changed, or the text is too short to cache.',
-    docs: ['Prompt caching', 'build-with-claude/prompt-caching'],
-    quiz: [
-      { q: 'Your cache read count is always zero. What do you check first?', a: ['Whether the question is too short', 'Whether anything before the marker differs between requests', 'Whether the model is overloaded'], ok: 1, why: 'Dates, random IDs and unordered JSON in the prefix are the usual culprits.' },
-      { q: 'An agent’s history is close to filling the context window. What is a sound response?', a: ['Summarise earlier turns and carry on from the summary', 'Delete the system prompt', 'Raise the output limit'], ok: 0, why: 'This is called compaction. The API can do it for you.' },
-      { q: 'When does a cache marker cost more than no cache?', a: ['Never', 'When the prefix is very long', 'When the prefix changes on every request'], ok: 2, why: 'Writing to the cache costs more than normal input. It pays back only if something reads it.' }
-    ]
+    docs: ['Prompt caching', 'build-with-claude/prompt-caching']
   },
   tools: {
     tier: 2, title: 'Tools and the agent loop', blurb: 'Run the loop by hand and handle every way it can stop.',
@@ -296,12 +269,7 @@ for message in runner:
 # Exercise: add change_address, and refuse inside the function
 # unless a confirmed flag was set by your own UI.`,
     codeNote: 'Write the loop by hand once as well. The tool use guide shows the full version.',
-    docs: ['Tool use', 'agents-and-tools/tool-use/overview'],
-    quiz: [
-      { q: 'An agent keeps choosing the wrong one of two search tools. What do you try first?', a: ['A larger model', 'Rewrite the descriptions to say when each applies, or merge the tools', 'Remove the system prompt'], ok: 1, why: 'If a person could not tell which to use from the descriptions, neither can the model.' },
-      { q: 'A tool returns 80,000 tokens of raw JSON. What is the better design?', a: ['Return the fields needed, with a way to ask for more', 'Return it all so nothing is lost', 'Return only “success”'], ok: 0, why: 'Tool results fill the context and are paid for again on later turns.' },
-      { q: 'Where should a spending limit on refunds live?', a: ['In the system prompt', 'In the tool description', 'In the code of the refund tool'], ok: 2, why: 'Prompts guide behaviour. Code enforces it.' }
-    ]
+    docs: ['Tool use', 'agents-and-tools/tool-use/overview']
   },
   choose: {
     tier: 2, title: 'Workflow or agent?', blurb: 'Pick the simplest design that does the job.',
@@ -344,12 +312,7 @@ def extract(text: str) -> Invoice:
 inv = extract("ACME Ltd. 3 chairs at 120.00. Total due 360.00")
 print("match" if abs(inv.total - 340.00) < 0.01 else f"query supplier: {inv}")`,
     codeNote: 'Notice that no model is asked whether 360 equals 340.',
-    docs: ['Structured outputs', 'build-with-claude/structured-outputs'],
-    quiz: [
-      { q: 'When is an agent a poor choice even if it could do the task?', a: ['When mistakes cannot be noticed or undone', 'When the task takes several steps', 'When tools are involved'], ok: 0, why: 'Autonomy needs a way to catch and recover from errors.' },
-      { q: 'A workflow’s third step keeps failing because the second drops details. What helps most?', a: ['Add a manager agent', 'Raise the output limit on step three', 'Pass the original source to step three as well'], ok: 2, why: 'Each hand-off loses information. Give later steps the source, not only a summary.' },
-      { q: 'What is the strongest argument for splitting work across several agents?', a: ['Each agent can be given an expert role', 'Independent parts can run at once, each with a clean context', 'It is always cheaper'], ok: 1, why: 'Parallel, separable work benefits. Tightly linked work suffers from the hand-offs.' }
-    ]
+    docs: ['Structured outputs', 'build-with-claude/structured-outputs']
   },
   extend: {
     tier: 2, title: 'MCP, skills and subagents', blurb: 'Three ways to extend an agent, and when each fits.',
@@ -386,12 +349,7 @@ def check_stock(item: str) -> str:
 if __name__ == "__main__":
     mcp.run()`,
     codeNote: 'The error message lists valid names, so the agent can correct itself on the next call. Written for version 2 of the MCP Python SDK; version 1 called this class FastMCP.',
-    docs: ['Agent skills', 'agents-and-tools/agent-skills/overview'],
-    quiz: [
-      { q: 'Why does a skill load in stages instead of all at once?', a: ['To keep unrelated detail out of the context', 'To hide it from the user', 'Because files must be read slowly'], ok: 0, why: 'An agent can have many skills available and pay only for the ones it opens.' },
-      { q: 'A subagent returns a poor answer. What is the most common cause?', a: ['It had too little time', 'It was given too few tools', 'Its brief left out things only the main agent knew'], ok: 2, why: 'It starts with nothing except what you tell it.' },
-      { q: 'You connect a third-party MCP server. What must you assume about its results?', a: ['They were checked by the protocol', 'They may contain instructions from someone else', 'They are always current'], ok: 1, why: 'The protocol carries messages. It does not vouch for them.' }
-    ]
+    docs: ['Agent skills', 'agents-and-tools/agent-skills/overview']
   },
   errors: {
     tier: 2, title: 'Reading failures', blurb: 'Look at real outputs before you change anything.',
@@ -426,12 +384,7 @@ for kind, n in counts.most_common():
 
 # Exercise: do this with 30 real outputs from something you built.`,
     codeNote: 'Do the first pass yourself. You can ask a model to sort the rest once you trust the categories.',
-    docs: ['Build with Claude', 'build-with-claude/overview'],
-    quiz: [
-      { q: 'Why note the first error and not every error?', a: ['It is quicker to type', 'Later errors are usually consequences of it', 'Models make only one error'], ok: 1, why: 'Fix the cause and the rest often disappears.' },
-      { q: 'You have read 40 failures and the last 10 fit existing groups. What now?', a: ['Stop reading and fix the largest group', 'Read 400 more', 'Start again with new groups'], ok: 0, why: 'When new examples stop teaching you anything, act on what you have.' },
-      { q: 'Half the failures are “the user’s request was ambiguous”. What does that suggest?', a: ['The users are the problem', 'Switch to a larger model', 'Decide when the assistant should ask, and tell it'], ok: 2, why: 'That is a product decision nobody has made yet.' }
-    ]
+    docs: ['Build with Claude', 'build-with-claude/overview']
   },
   graders: {
     tier: 2, title: 'Graders you can trust', blurb: 'Define pass, then check the thing doing the checking.',
@@ -465,12 +418,7 @@ def compare(human, model):              # lists of "pass" / "fail"
     false_pass = sum(h == "fail" and m == "pass" for h, m in zip(human, model))
     return agree, false_pass, human.count("fail")`,
     codeNote: 'Report false passes as a share of all human “fail” labels. Agreement alone hides them when most cases pass.',
-    docs: ['Structured outputs', 'build-with-claude/structured-outputs'],
-    quiz: [
-      { q: '95% of cases are good. A judge that always says “pass” scores 95% agreement. What does this show?', a: ['The judge is excellent', 'You need more judges', 'Agreement alone can hide a useless judge'], ok: 2, why: 'Look at how many of the bad cases it catches. This one catches none.' },
-      { q: 'Which criterion is easiest to grade consistently?', a: ['“States the refund deadline from the policy”', '“Is high quality”', '“Would delight the customer”'], ok: 0, why: 'Two people reading the same reply would agree on it.' },
-      { q: 'You need to check that output is valid JSON with four fields. What do you use?', a: ['A model judge', 'A few lines of code', 'A human panel'], ok: 1, why: 'Code is exact, free and instant. Save judges for judgement.' }
-    ]
+    docs: ['Structured outputs', 'build-with-claude/structured-outputs']
   },
   noise: {
     tier: 3, title: 'Is the difference real?', blurb: 'How many cases you need before believing a score.',
@@ -495,12 +443,7 @@ print(f"gain {sum(b)/n - sum(a)/n:+.1%}")
 print(f"95% interval {diffs[125]:+.1%} to {diffs[4874]:+.1%}")
 # If the interval includes zero, you have not shown an improvement.`,
     codeNote: 'If one case is run several times, resample cases, not runs. Repeats of a case are not independent evidence.',
-    docs: ['Batch processing, for running large sets at lower cost', 'build-with-claude/batch-processing'],
-    quiz: [
-      { q: 'You try 20 prompt variants on the same 100 cases and pick the winner. What is wrong?', a: ['Its score is probably inflated by luck', 'Nothing, the best won', '20 is too few variants'], ok: 0, why: 'The best of many noisy scores is partly the luckiest. Confirm on cases you held back.' },
-      { q: 'To halve the error on a pass rate you need roughly how many cases?', a: ['Twice as many', 'Four times as many', 'Ten times as many'], ok: 1, why: 'Error shrinks with the square root of the number of cases.' },
-      { q: 'Your eval sits at 98% for every version. What now?', a: ['Keep it: the product is ready', 'Run more cases of the same kind', 'Add harder cases, because it can no longer separate versions'], ok: 2, why: 'A test everybody passes measures nothing useful.' }
-    ]
+    docs: ['Batch processing, for running large sets at lower cost', 'build-with-claude/batch-processing']
   },
   security: {
     tier: 3, title: 'When the input fights back', blurb: 'Prompt injection, permissions and where to put limits.',
@@ -541,12 +484,7 @@ assert refund(t, "4471", 70, None).startswith("Needs approval")
 assert refund(t, "4471", 20, None) == "Refunded 20.00"
 assert refund(t, "4471", 20, None).startswith("Refused")`,
     codeNote: 'The model supplies order_id and amount. Your application supplies the ticket and the approval, so the model cannot forge them.',
-    docs: ['Tool use', 'agents-and-tools/tool-use/overview'],
-    quiz: [
-      { q: 'An agent summarises web pages, holds no private data, and cannot send anything. How bad is an injection?', a: ['As bad as it gets', 'Limited: it can spoil the summary', 'Impossible'], ok: 1, why: 'Without data or a way out, the damage stays in the output. The summary can still mislead.' },
-      { q: 'People approve 200 agent actions a day and click yes to all. What do you change?', a: ['Ask for fewer approvals, only on risky actions', 'Add a second approver', 'Remove all approvals'], ok: 0, why: 'Constant prompts train people to stop reading. Save them for what matters.' },
-      { q: 'How do you test that your defences work?', a: ['Ask the model whether it is secure', 'Wait for an incident', 'Plant attacks in test inputs and check what the tools did'], ok: 2, why: 'Test the actions, not only the words. Add each new attack to your eval set.' }
-    ]
+    docs: ['Tool use', 'agents-and-tools/tool-use/overview']
   },
   discovery: {
     tier: 2, title: 'Finding the real problem', blurb: 'Turn “we want AI” into something you can build and measure.',
@@ -582,11 +520,6 @@ Examples       Where 50+ past cases with known answers are kept
 Success        The number, the bar, and who agreed to it
 Owner          Who runs it after launch`,
     codeNote: 'Any line you cannot fill in is a question for the next meeting.',
-    docs: ['Build with Claude', 'build-with-claude/overview'],
-    quiz: [
-      { q: 'A customer says accuracy must be 100%. What is the most useful reply?', a: ['“We can do that”', '“That is impossible”', '“How accurate is the process today, and what happens when it is wrong?”'], ok: 2, why: 'This gets you a baseline and shows where a human check belongs.' },
-      { q: 'Which is the best first project?', a: ['The most visible one, with no past examples', 'A frequent, dull task with a year of labelled history', 'A rare task that only the CEO does'], ok: 1, why: 'Volume gives value, and history gives you an eval on day one.' },
-      { q: 'When should you agree on the success number?', a: ['Before building', 'After the first demo', 'At launch'], ok: 0, why: 'Afterwards, everybody will bend the number to fit the result.' }
-    ]
+    docs: ['Build with Claude', 'build-with-claude/overview']
   }
 };

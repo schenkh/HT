@@ -41,9 +41,11 @@ GitHub Pages serves the site straight from a branch, with no key and no feedback
 
 | File | What it holds |
 |---|---|
-| `js/content.js` | Four engineering roles with capstones, placement questions, 12 lessons |
+| `js/content.js` | Four engineering roles with capstones, 12 lessons |
 | `js/business.js` | Product Builder and Delivery Lead roles, 7 lessons, the competency map (an eighth lesson is in `js/work.js`) |
 | `js/work.js` | For non-coders: checks that let experience shorten a path, worksheets, strong sample answers, job titles, interview questions |
+| `js/cases.js` | The mystery that opens each lesson, its three quick questions, and the AI placement questions |
+| `js/scenes.js` | Every picture, drawn in code: 20 case scenes, two workshop scenes, six characters |
 | `js/project.js`, `projects/claims/` | The six-stage field project on the Forward Deployed Engineer path |
 | `js/coach.js` | Prompts for feedback, shared by page and server |
 | `server/` | Serves the site and calls Claude |

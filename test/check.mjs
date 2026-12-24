@@ -1,17 +1,19 @@
 // Run: node test/check.mjs   Checks the content and the lab simulations. No dependencies.
 import { readFileSync, readdirSync } from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert/strict';
-const src = ['content', 'business', 'work', 'project', 'coach', 'labs'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+const src = ['content', 'business', 'work', 'cases', 'project', 'coach', 'labs', 'scenes'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8').match(/function plan[\s\S]*?\n}/)[0];
-const X = vm.runInNewContext(`${src}\n${app}\n({ROLES,LESSONS,PLACEMENT,LABS,WORDS,REPLIES,softmax,attend,cacheCost,winRate,plan,PROJECT,writeLab,reviewPrompt,SKILLS,mix,monthlyValue,flow,FIXES,SHEETS,EXAMPLES,TITLES,rankTitles,INTERVIEW,SCREEN,minutes})`, { console });
+const X = vm.runInNewContext(`${src}\n${app}\n({ROLES,LESSONS,PLACEMENT,LABS,WORDS,REPLIES,softmax,attend,cacheCost,winRate,plan,PROJECT,writeLab,reviewPrompt,SKILLS,mix,monthlyValue,flow,FIXES,SHEETS,EXAMPLES,TITLES,rankTitles,INTERVIEW,SCREEN,minutes,CASES,SCENES,CAST})`, { console });
 
 for (const r of X.ROLES) {
   for (const id of [...r.lessons, ...Object.keys(r.focus)]) assert(X.LESSONS[id], `${r.id}: unknown lesson ${id}`);
   for (const id of Object.keys(r.focus)) assert(r.lessons.includes(id), `${r.id}: focus ${id} is not on the path`);
-  assert.equal(r.capstone.rubric.length, 5);
+  assert.equal(r.capstone.rubric.length, 5); assert(X.CAST[r.id], `${r.id}: no character`);
 }
 for (const [id, l] of Object.entries(X.LESSONS)) {
   assert(X.LABS[l.lab.type], `${id}: no lab`); assert.equal(l.quiz.length, 3);
   assert(X.ROLES.some(r => r.lessons.includes(id)), `${id} is on no path`);
+  const c = X.CASES[id], pic = X.SCENES[id]; assert(c && pic, `${id}: no case or no picture`); assert.equal(c.clues.length, 3); assert.equal(pic[1].length, 3, `${id}: clue places`); assert(c.suspects.length === 3 && c.suspects[c.ok] && c.answer && c.story && c.ask, `${id}: bad case`);
+  assert(pic[1].every(([x, y]) => x > 40 && x < 760 && y > 40 && y < 560), `${id}: clue off the picture`); assert(!/undefined|NaN/.test(pic[2]()), `${id}: broken picture`);
   for (const q of l.quiz) assert(q.a[q.ok] && q.why, `${id}: bad quiz key`);
   for (const i of l.lab.items || []) assert(l.lab.bins[i.ok], `${id}: bad sort key`);
   for (const s of l.lab.steps || []) assert(s.a[s.ok], `${id}: bad step key`);

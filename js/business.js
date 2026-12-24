@@ -83,12 +83,7 @@ Never          Send, delete or charge anything without a tap
 I will test    With whom, when, and what I will watch for
 Done when      A sentence with a number in it`,
     codeNote: 'Paste it into Claude Code or another builder. If you have to explain something twice, add it to the brief.',
-    docs: ['Build with Claude', 'build-with-claude/overview'],
-    quiz: [
-      { q: 'Your prototype looks polished, and testers say “nice!”. What have you learned?', a: ['People want it, so build it', 'Very little: watch whether they finish the job with it', 'The design is finished'], ok: 1, why: 'Polish earns compliments. Behaviour is the evidence.' },
-      { q: 'The tool built a login, settings and an admin page you never asked for. What was missing?', a: ['What to leave out', 'A larger model', 'A more detailed style guide'], ok: 0, why: 'Builders fill gaps with what apps usually have. Name the things you do not want.' },
-      { q: 'Before a prototype handles real customers’ data, what has to happen?', a: ['Nothing, if it works', 'A nicer interface', 'Someone qualified reviews its security and how it handles data'], ok: 2, why: 'A demo that works says nothing about who else can read the data.' }
-    ]
+    docs: ['Build with Claude', 'build-with-claude/overview']
   },
   aiux: {
     tier: 2, title: 'Designing for answers that may be wrong', blurb: 'Match the amount of control to what a mistake costs.',
@@ -119,12 +114,7 @@ What we show in the first 3 seconds  ____
 What still works if the AI is down   ____
 How we find out it was wrong         ____`,
     codeNote: 'Fill it in for an AI feature you use every day. The empty lines are usually why it annoys you.',
-    docs: ['Citations', 'build-with-claude/citations'],
-    quiz: [
-      { q: 'Users accept 99% of AI suggestions with one tap. What should you check?', a: ['Nothing, it is a success', 'Whether they read them: slip in cases known to be wrong and count the catches', 'Whether the button should be bigger'], ok: 1, why: 'High acceptance can mean high quality, or that nobody is looking.' },
-      { q: 'What is the best thing to show beside an AI answer about a contract?', a: ['The clause it came from', 'A confidence percentage', 'A warning that AI can make mistakes'], ok: 0, why: 'A source lets people check. A standing warning is soon invisible.' },
-      { q: 'An answer takes 20 seconds. What helps most?', a: ['A spinner', 'A note saying it can take 20 seconds', 'Showing real progress or the first words as they arrive'], ok: 2, why: 'People wait more easily when they can see it moving and start reading early.' }
-    ]
+    docs: ['Citations', 'build-with-claude/citations']
   },
   voice: {
     tier: 2, title: 'Marketing with AI, honestly', blurb: 'More content, still in your voice, and nothing you cannot prove.',
@@ -153,12 +143,7 @@ Reader               One person, and what they already know
 Proof we have        Numbers and quotes, each with its source
 If there is no proof Leave a gap and mark it. Never fill it.`,
     codeNote: 'The last line matters most. It gives the model something to do other than invent.',
-    docs: ['Build with Claude', 'build-with-claude/overview'],
-    quiz: [
-      { q: 'You publish ten times more AI articles and traffic is flat. What is the likeliest lesson?', a: ['Publish twenty times more', 'Volume was not the constraint: say something others cannot', 'Use longer articles'], ok: 1, why: 'If anybody could generate it, nobody needs yours.' },
-      { q: 'Which gives a model your brand voice best?', a: ['“Bold, human, innovative”', 'Your logo and colours', 'Real passages, with notes on what makes them yours'], ok: 2, why: 'Adjectives are shared by every brand. Examples carry rhythm, vocabulary and attitude.' },
-      { q: 'AI wrote 40 ad variants and one is 3% ahead after a day. What do you do?', a: ['Hold it as a candidate and retest it against the current ad', 'Move the whole budget', 'Write 40 more'], ok: 0, why: 'Among 40 noisy results, some will look good by luck.' }
-    ]
+    docs: ['Build with Claude', 'build-with-claude/overview']
   },
   value: {
     tier: 3, title: 'Does it pay?', blurb: 'The arithmetic that decides whether an AI feature survives.',
@@ -185,12 +170,7 @@ Baseline measured on           ____________________
 Number I trust least           ____________________
 Stop if, by (date),            ____________________`,
     codeNote: 'Change the number you trust least by half. If the case collapses, measure that number first.',
-    docs: ['Pricing', 'about-claude/pricing'],
-    quiz: [
-      { q: 'A pilot shows a 40% time saving among ten volunteers. What do you expect at full rollout?', a: ['Less: volunteers are keener than average', 'Exactly 40%', 'More, as people learn'], ok: 0, why: 'Volunteers want it to work. Plan with a lower figure and measure.' },
-      { q: 'What must you do before launch to be able to prove value afterwards?', a: ['Agree on the target with finance', 'Set up a dashboard for the new tool', 'Measure how things work today'], ok: 2, why: 'Without a baseline, any claim about improvement is a guess.' },
-      { q: 'A team saves 200 hours a month and costs do not change. What happened?', a: ['The rollout was too small', 'Nobody decided what to do with the freed time', 'The hours were counted wrongly, by definition'], ok: 1, why: 'Freed time becomes value only through a decision.' }
-    ]
+    docs: ['Pricing', 'about-claude/pricing']
   },
   process: {
     tier: 2, title: 'Fix the process, not the step', blurb: 'Find the bottleneck before you automate anything.',
@@ -210,12 +190,7 @@ Next slowest once that is fixed ____
 Steps nobody could explain     ____   (try removing these first)
 Step where judgement matters   ____   (keep a person here)`,
     codeNote: 'Follow one real case from start to finish. Its journey is rarely the one on the official diagram.',
-    docs: ['Build with Claude', 'build-with-claude/overview'],
-    quiz: [
-      { q: 'You triple the speed of a step that was not the bottleneck. What happens to output?', a: ['It triples', 'It rises a little', 'It stays the same'], ok: 2, why: 'Output is set by the slowest step. If the faster step comes before it, the only change is a bigger queue.' },
-      { q: 'A form is checked by three people, and the third finds nothing in a year. What first?', a: ['Ask why the third check exists, and consider removing it', 'Automate the third check', 'Add AI to all three'], ok: 0, why: 'The cheapest step is the one you no longer do.' },
-      { q: 'Where is a person usually most valuable in an AI-assisted process?', a: ['Copying results between systems', 'Unusual cases and decisions with consequences', 'Checking every output the same way'], ok: 1, why: 'Spend attention where it changes the outcome.' }
-    ]
+    docs: ['Build with Claude', 'build-with-claude/overview']
   },
   agile: {
     tier: 2, title: 'Agile when you cannot estimate', blurb: 'Plan AI work with timeboxes, evidence and quality gates.',
@@ -248,12 +223,7 @@ Step where judgement matters   ____   (keep a person here)`,
 Spike card
 Question ____   Time limit ____   If yes ____   If no ____`,
     codeNote: 'The line about switching it off is the one teams skip and later wish they had.',
-    docs: ['Build with Claude', 'build-with-claude/overview'],
-    quiz: [
-      { q: 'A spike ends with “no, it cannot do this reliably”. How do you report it?', a: ['As a failed sprint', 'Extend it by a week', 'As a result: it saved the cost of building it'], ok: 2, why: 'A spike buys an answer. “No” is an answer.' },
-      { q: 'The team has moved from 60% to 82% to 85% to 85.5%. What do you raise in planning?', a: ['Whether 85% is enough with a human check, or a new approach is needed', 'Switching to a larger model', 'Four more sprints of the same'], ok: 0, why: 'A flattening curve means this approach is running out. That calls for a decision.' },
-      { q: 'What makes an AI demo in a sprint review honest?', a: ['A script that always works', 'Input from the audience, the current score, and known failures', 'A disclaimer on the last slide'], ok: 1, why: 'People should leave knowing what it does on a normal day.' }
-    ]
+    docs: ['Build with Claude', 'build-with-claude/overview']
   },
   rollout: {
     tier: 3, title: 'Getting people to use it', blurb: 'Trust, habits and honest answers about jobs.',
@@ -278,12 +248,7 @@ We expand when           ___ of 5 still use it weekly after a month
 We pause when            ____
 Talk to people who quit  Date ____`,
     codeNote: 'Include the sceptic. Winning over one honest critic does more than ten fans.',
-    docs: ['Build with Claude', 'build-with-claude/overview'],
-    quiz: [
-      { q: '90% logged in during launch week, 20% are active in week six. What do you do first?', a: ['Send a reminder', 'Talk to people who stopped', 'Make it mandatory'], ok: 1, why: 'The reason they left is the thing to fix.' },
-      { q: 'A manager asks for a league table of who uses AI most. What is the risk?', a: ['People will use it to score points, not where it helps', 'It is hard to calculate', 'Nobody would read it'], ok: 0, why: 'A measure used as a target stops telling you the truth.' },
-      { q: 'Which person should be in the first group?', a: ['Only enthusiasts', 'Whoever has spare time', 'A respected sceptic, alongside keen users'], ok: 2, why: 'Sceptics find real problems early, and colleagues believe them.' }
-    ]
+    docs: ['Build with Claude', 'build-with-claude/overview']
   }
 });
 LESSONS.discovery.template = true;

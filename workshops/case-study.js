@@ -2,6 +2,9 @@
 (globalThis.WORKSHOPS ||= {}).case = {
   price: '$19',
   places: 8,
+  // scene, tasterScene: pictures from js/scenes.js. Leave them out for a page without a picture
+  scene: 'shop',
+  tasterScene: 'hotel',
   // first: true explains the low price as a first session
   first: true,
   timezone: 'Europe/Warsaw',

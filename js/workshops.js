@@ -28,20 +28,35 @@ function judgeRun(j, K, st, T, after = () => {}) {
   $('rev').onclick = () => { if (!marked()) { $('told').innerHTML = `<p class="say bad">${T.first8}</p>`; return; } st.shown = 1; save(); draw(); }; draw();
 }
 
+// The taster: the same marking, one reply at a time.
+function judgeDeck(j, K, st, T, after) {
+  st.c ||= {}; const word = v => v ? T.pass : T.fail, n = j.cases.length, open = () => j.cases.findIndex((_, i) => st.c[i] == null); let at = Math.max(0, open());
+  const draw = focus => { const all = open() < 0;
+    if (st.shown && all) { const good = K.filter(([ok], i) => st.c[i] === ok).length;
+      $('deck').innerHTML = `<h2 id="qh" tabindex="-1">${T.match(good, n)}</h2><p>${j.reveal}</p><ul class="crit">${j.cases.map(([q, r], i) => `<li><b>${q}</b><br>${r}<br><small>${T.key}: ${word(K[i][0])}. ${T.ai}: ${word(K[i][1])}.</small></li>`).join('')}</ul>`; after(); if (focus) $('qh').focus({ preventScroll: true }); return; }
+    const [q, r] = j.cases[at];
+    $('deck').innerHTML = `<p>${j.intro}</p><p><b>${j.policy}</b></p><div class="pips">${j.cases.map((_, i) => `<button data-p="${i}" class="${st.c[i] == null ? '' : 'was'}" ${i === at ? 'aria-current="step"' : ''} aria-label="${i + 1} / ${n}">${i + 1}</button>`).join('')}</div><h2 class="q" id="qh" tabindex="-1">${q}</h2><p class="r">${r}</p><div class="answers">${[1, 0].map(v => `<button class="choice big ${st.c[at] === v ? 'on' : ''}" data-v="${v}" aria-pressed="${st.c[at] === v}">${word(v)}</button>`).join('')}</div>${all ? `<button class="go" id="rev">${T.reveal}</button>` : ''}`;
+    if (focus) $('qh').focus({ preventScroll: true });
+    document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { at = +b.dataset.p; draw(true); });
+    document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { st.c[at] = +b.dataset.v; save(); if (open() >= 0) { at = open(); draw(true); } else { draw(); $('rev').focus(); } });
+    if ($('rev')) $('rev').onclick = () => { st.shown = 1; save(); draw(true); $('deck').scrollIntoView(); }; };
+  draw();
+}
+
 const WPAGES = {
-  taster({ X, T, id, lang }) { const t = X.taster;
-    return `<section class="band"><div><h1 class="wh">${t.title}</h1><p>${t.lead}</p></div></section><section class="band lab"><div>${judgeHtml(t, T)}</div></section>
-      <section class="band" id="then" hidden><div><p>${t.use}</p><p><b>${t.next}</b></p><div class="row"><a class="btn go" href="#workshop-${id}-${lang}">${t.cta}</a><button id="share">${T.share}</button></div></div></section>`;
+  taster({ W, X, T, id, lang }) { const t = X.taster;
+    return `<section class="hero"><div class="sun"><h1 class="wh">${t.title}</h1><p>${t.lead}</p></div>${W.tasterScene ? `<div class="stage">${scene(W.tasterScene)}</div>` : ''}</section><section class="band lilac"><div class="judge" id="deck"></div></section>
+      <section class="band sun" id="then" hidden><div><p>${t.use}</p><p><b>${t.next}</b></p><div class="row"><a class="btn go" href="#workshop-${id}-${lang}">${t.cta}</a><button id="share">${T.share}</button></div></div></section>`;
   },
 
   workshop({ W, X, T, lang, s }) {
     const open = s.start && /^https:/.test(s.signup || ''), book = open ? `<a class="btn go" href="${esc(s.signup)}">${T.book}, ${W.price}</a>` : `<span class="btn go" aria-disabled="true">${T.soon}</span>`;
     const here = s.start && when(s.start, null, lang), there = s.start && when(s.start, W.timezone, lang, W.zone?.[lang]), H = W.host?.[lang];
-    return `<section class="band"><div class="two"><div><h1 class="wh">${X.title}</h1><p>${X.lead}</p><p><b>${there || gap(T.date)}</b>${here && new Date(s.start).toLocaleString('en') !== new Date(s.start).toLocaleString('en', { timeZone: W.timezone }) ? `<br>${T.yours}: ${here}` : ''}<br>${T.size(hours(X, lang), W.places)}</p><p class="price">${W.price}</p><div class="row">${book}<a href="#skills">${T.free}</a></div></div>
+    return `<section class="hero"><div class="sun"><h1 class="wh">${X.title}</h1><p>${X.lead}</p><p><b>${there || gap(T.date)}</b>${here && new Date(s.start).toLocaleString('en') !== new Date(s.start).toLocaleString('en', { timeZone: W.timezone }) ? `<br>${T.yours}: ${here}` : ''}<br>${T.size(hours(X, lang), W.places)}</p><p class="price">${W.price}</p><div class="row">${book}<a href="#skills">${T.free}</a></div></div>${W.scene ? `<div class="stage">${scene(W.scene)}</div>` : ''}</section>
+      <section class="band plum"><div><h2>${T.change}</h2><div class="shift"><blockquote><small>${T.before}</small>${X.before}</blockquote><blockquote class="new"><small>${T.after}</small>${X.after}</blockquote></div><p style="margin:20px 0 0">${X.why}</p></div></section>
+      <section class="band"><div class="two top"><div><h2>${T.get}</h2><dl class="get" style="grid-template-columns:minmax(0,1fr)">${X.get.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>
       <figure class="paper"><h3>${X.paper.title}</h3><p class="small">${T.practice}</p>${X.paper.parts.map(([b, t, n]) => `<p><b>${b}</b> ${t}</p><p class="note">${n}</p>`).join('')}</figure></div></section>
-      <section class="band roles"><div><h2>${T.change}</h2><div class="shift"><blockquote><small>${T.before}</small>${X.before}</blockquote><blockquote class="new"><small>${T.after}</small>${X.after}</blockquote></div><p style="margin:20px 0 0">${X.why}</p></div></section>
-      <section class="band"><div><h2>${T.get}</h2><dl class="get">${X.get.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div></section>
-      <section class="band lab"><div><h2>${T.evening}</h2><ol class="when">${X.steps.map(k => `<li class="${k.kind}"><b>${k.min} ${T.min}</b><div><h3>${k.name}</h3><p>${k.about}</p></div></li>`).join('')}</ol></div></section>
+      <section class="band lilac"><div><h2>${T.evening}</h2><ol class="when">${X.steps.map(k => `<li class="${k.kind}"><b>${k.min} ${T.min}</b><div><h3>${k.name}</h3><p>${k.about}</p></div></li>`).join('')}</ol></div></section>
       <section class="band"><div class="two top"><div><h2>${T.know}</h2><h3>${T.fit}</h3><p>${X.fit}</p><h3>${T.notfit}</h3><p>${X.notfit}</p>${X.feedback ? `<h3>${T.pairs}</h3><p>${X.feedback}</p>` : ''}<h3>${T.promise}</h3><p>${X.promise}</p></div><div><h2>${T.host}</h2><p>${H ? `<b>${H[0]}.</b> ${H[1]}` : gap(T.hostGap)}</p><h3>${T.price}</h3><p>${T.priceText(W.places)}${W.first ? ' ' + T.first : ''}</p><p>${T.refund}</p><div class="row">${book}</div></div></div></section>`;
   },
 
@@ -55,13 +70,13 @@ const WPAGES = {
       talk: k => `${k.opening ? `<p class="say">${k.opening}</p>` : ''}<ol>${k.questions.map(([q, a]) => `<li><b>${q}</b><br>${a}</li>`).join('')}</ol>`,
       break: k => `<p>${k.about}</p>`
     };
-    return `<section class="band noprint"><div><h1 class="wh">${T.room}</h1><p>${X.title}</p><p class="small">${T.saved}</p></div></section>${X.steps.map((k, i) => `<section class="band noprint ${i % 2 ? '' : 'lab'}"><div><h2>${k.name} <small>${k.min} ${T.min}</small></h2>${kinds[k.kind](k, i)}${fields(k, i)}${k.sample ? `<details><summary>${T.sample}</summary><p class="small">${T.later}</p><div class="sheet">${k.sample}</div></details>` : ''}</div></section>`).join('')}
+    return `<section class="band sun slim noprint"><div><h1 class="wh">${T.room}</h1><p>${X.title}</p><p class="small">${T.saved}</p></div></section>${X.steps.map((k, i) => `<section class="band noprint ${i % 2 ? '' : 'lab'}"><div><h2>${k.name} <small>${k.min} ${T.min}</small></h2>${kinds[k.kind](k, i)}${fields(k, i)}${k.sample ? `<details><summary>${T.sample}</summary><p class="small">${T.later}</p><div class="sheet">${k.sample}</div></details>` : ''}</div></section>`).join('')}
       <section class="band"><div><h2 class="noprint">${T.page}</h2><label class="fill noprint"><b>${T.author}</b><input type="text" data-k="name" maxlength="80"></label><div id="mine"></div><div class="row noprint"><button class="go" id="pr">${T.print}</button><button id="dl">${T.download}</button><button id="cp">${T.copy}</button><button id="all">${T.notes}</button></div></div></section>`;
   },
 
   guide({ X, T, lang, id }) {
     let at = 0; const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
-    return `<section class="band"><div><h1 class="wh">${T.guide}</h1><p>${X.title}</p><div class="row noprint"><a class="btn" href="#room-${id}-${lang}">${T.room}</a><a class="btn" href="#workshop-${id}-${lang}">${T.sales}</a>${X.taster ? `<a class="btn" href="#taster-${id}-${lang}">${T.taster}</a>` : ''}<button id="pr">${T.print}</button></div><h2>${T.prep}</h2><ul>${T.prepList.map(x => `<li>${x}</li>`).join('')}</ul></div></section>
+    return `<section class="band sun slim"><div><h1 class="wh">${T.guide}</h1><p>${X.title}</p><div class="row noprint"><a class="btn" href="#room-${id}-${lang}">${T.room}</a><a class="btn" href="#workshop-${id}-${lang}">${T.sales}</a>${X.taster ? `<a class="btn" href="#taster-${id}-${lang}">${T.taster}</a>` : ''}<button id="pr">${T.print}</button></div><h2>${T.prep}</h2><ul>${T.prepList.map(x => `<li>${x}</li>`).join('')}</ul></div></section>
       <section class="band lab"><div><ol class="when">${X.steps.map(k => { const t = clock(at); at += k.min; return `<li><b>${t}</b><div><h3>${k.name} <small>${k.min} ${T.min}</small></h3>${k.guide ? `<p><b>${T.say}:</b> ${k.guide.say}</p><p><b>${T.watch}:</b> ${k.guide.watch}</p>` : `<p>${k.about}</p>`}</div></li>`; }).join('')}<li><b>${clock(at)}</b><div></div></li></ol></div></section>
       <section class="band"><div><h2>${T.ask}</h2><ul class="crit">${X.faq.map(([q, a]) => `<li><b>${q}</b><br>${a}</li>`).join('')}</ul></div></section>`;
   }
@@ -70,7 +85,7 @@ const WPAGES = {
 function workshopPage(page, arg) {
   const c = workshopAt(arg), { id, W, X, T, lang } = c; $('main').innerHTML = WPAGES[page](c);
   if ($('pr')) $('pr').onclick = () => print();
-  if (page === 'taster') { $('share').onclick = e => copyText(e.target, location.href.split('#')[0] + `#taster-${id}-${lang}`, T.copied, T.byhand); return judgeRun(X.taster, W.tasterKey, ((S.room ||= {})[`taster-${id}-${lang}`] ||= {}), T, () => { $('then').hidden = false; }); }
+  if (page === 'taster') { $('share').onclick = e => copyText(e.target, location.href.split('#')[0] + `#taster-${id}-${lang}`, T.copied, T.byhand); return judgeDeck(X.taster, W.tasterKey, ((S.room ||= {})[`taster-${id}-${lang}`] ||= {}), T, () => { $('then').hidden = false; }); }
   if (page !== 'room') return;
   const st = ((S.room ||= {})[`${id}-${lang}`] ||= {}), wi = X.steps.findIndex(k => k.kind === 'write'), w = X.steps[wi];
   const title = w?.title || X.paper.title, text = () => w ? w.sections.map(([a], j) => [a, st[`w${wi}-${j}`]?.trim()]).filter(x => x[1]) : [];

@@ -47,12 +47,7 @@ Wed       Fill in the table with the owners in the room
 Thu       Meet legal, security and data together: what makes a use low risk?
 Fri       Send the steering update`,
   codeNote: 'An empty “Owner” cell usually settles the decision by itself.',
-  docs: ['Build with Claude', 'build-with-claude/overview'],
-  quiz: [
-    { q: 'A director loves a pilot that has no users. What do you bring to the conversation?', a: ['A plan to win more users', 'The five answers, and what the same team could finish instead', 'A cheaper version of it'], ok: 1, why: 'Stopping is easier to accept when people can see what the time would buy.' },
-    { q: 'What makes “paused” different from quietly abandoned?', a: ['A smaller budget', 'A status colour in the report', 'A written restart condition and a date to look again'], ok: 2, why: 'Without both, a paused pilot still takes up attention and never comes back.' },
-    { q: 'Each pilot waits three weeks for legal, for about two hours of actual review. What helps most?', a: ['Agree on risk levels, so routine uses follow a checklist', 'Ask for a second lawyer', 'Send requests earlier in the sprint'], ok: 0, why: 'The delay is the queue. Fewer items in it shortens the wait for everything else.' }
-  ]
+  docs: ['Build with Claude', 'build-with-claude/overview']
 };
 { const d = ROLES.find(r => r.id === 'delivery'), b = ROLES.find(r => r.id === 'builder');
   d.lessons = ['tokens', 'prompting', 'graders', 'errors', 'choose', 'security', 'triage', 'discovery', 'process', 'agile', 'value', 'rollout', 'attention'];
