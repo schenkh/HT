@@ -1,6 +1,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eceef2);--mute:light-dark(#545b69,#a5adbb);--line:light-dark(#cfd4dc,#343b47);--red:light-dark(#c1121f,#ff7a80);--blue:light-dark(#0b4f8a,#8cc4f5);--wash:light-dark(#e9f1f8,#17222e);--field:light-dark(#0b4f8a,#0c2f50);--on:light-dark(#fff,#0f1217)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,Georgia,serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;font-weight:600;text-wrap:balance;margin:0 0 .5em}
