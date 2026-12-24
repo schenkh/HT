@@ -42,7 +42,8 @@ GitHub Pages serves the site straight from a branch, with no key and no feedback
 | File | What it holds |
 |---|---|
 | `js/content.js` | Four engineering roles with capstones, placement questions, 12 lessons |
-| `js/business.js` | Product Builder and Delivery Lead roles, 7 lessons, the competency map |
+| `js/business.js` | Product Builder and Delivery Lead roles, 7 lessons, the competency map (an eighth lesson is in `js/work.js`) |
+| `js/work.js` | For non-coders: checks that let experience shorten a path, worksheets, strong sample answers, job titles, interview questions |
 | `js/project.js`, `projects/claims/` | The six-stage field project on the Forward Deployed Engineer path |
 | `js/coach.js` | Prompts for feedback, shared by page and server |
 | `server/` | Serves the site and calls Claude |
@@ -61,3 +62,5 @@ These facts will go stale. They are in `js/content.js`, `js/business.js` and `js
 - Prices in the cache lab, model names and SDK calls in the code samples: December 2026
 
 The reference solutions in `test/solutions/` are visible to anyone who can read this repository.
+
+Lesson times are estimates, set in `js/work.js`. The job title guide is a general one, not drawn from data. “Report a problem” opens a public GitHub issue here.

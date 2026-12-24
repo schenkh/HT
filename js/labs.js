@@ -38,11 +38,12 @@ function winRate(n, gap, runs = 2000) {
   return win / runs;
 }
 
-// Monthly net value of an AI drafting tool: 2,000 tasks, 12 minutes each by hand, $40 an hour.
-// Review catches errors: each 3 minutes cuts what slips through by about two thirds. A miss costs $60.
-function monthlyValue(adoption, review, draftErrors) {
-  const slip = draftErrors * Math.exp(-review / 3), each = (12 - review) / 60 * 40 - .06 - slip * 60;
-  return { slip, each, net: 2000 * adoption * each - 1500 };
+// Monthly net value of an AI drafting tool: 3,000 tasks, 12 minutes each by hand, $40 an hour.
+// 12% of drafts have a mistake; each 3 minutes of review
+// cuts what slips through by about two thirds. People slip on 2% today. A miss costs $60. `used`: share of freed time put to paid use.
+function monthlyValue(adoption, review, used) {
+  const slip = .12 * Math.exp(-review / 3), each = used * (12 - review) / 60 * 40 - .06 - (slip - .02) * 60;
+  return { slip, each, net: 3000 * adoption * each - 2000 };
 }
 
 // A claims process that receives 50 cases a day. Output is set by the slowest step.
@@ -56,6 +57,15 @@ function flow(on) {
   const cap = { Intake: 60, Draft: 20, Review: 24, Send: 80 }; for (const f of FIXES) if (on.includes(f.id)) Object.assign(cap, f.eff);
   const out = Math.min(50, ...Object.values(cap)); return { cap, out, slow: out < 50 ? Object.keys(cap).find(k => cap[k] === out) : null };
 }
+
+const SCREEN = [
+  { id: 'pct', name: 'Show “91% confident” at the top', why: 'A percentage does not say which field to look at, and 91% feels like “fine”.' },
+  { id: 'mark', name: 'Mark the field that was hard to read', good: 1, why: 'every field looks equally certain, so a tired person checks none.' },
+  { id: 'warn', name: 'Add “AI can make mistakes”', why: 'It is always there, so it soon goes unread.' },
+  { id: 'photo', name: 'Show the receipt beside the fields', good: 1, why: 'there is nothing to compare the total with.' },
+  { id: 'sure', name: 'Ask “Are you sure?” before submitting', why: 'People tap yes. It asks for certainty without giving any evidence.' },
+  { id: 'edit', name: 'Let people change a field with one tap', good: 1, why: 'fixing one number means starting again, so some will let it go.' }
+];
 
 const POLICY = 'Refunds within 30 days, with a receipt. Delivery takes 3 to 5 business days. There is no phone support.';
 const REPLIES = [ // key: correct label; judge: verdict from a simulated judge that favours long, warm replies
@@ -81,6 +91,11 @@ function plate(el, weights, pull) {
 const bars = rows => rows.map(([n, v, hot]) => `<div class="${hot ? 'hot' : ''}"><span>${n}</span><i style="width:${v * 100}%"></i><span>${pct(v)}</span></div>`).join('');
 const slider = (id, label, min, max, step, v) => `<label class="slide" for="${id}"><span>${label}</span><b id="${id}-v">${v}</b><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
 const $ = id => document.getElementById(id);
+// Copy, or show the text ready to copy by hand when the browser says no.
+async function copyText(b, text, ok = 'Copied') {
+  try { await navigator.clipboard.writeText(text); b.textContent = ok; }
+  catch { let t = $('byhand'); if (!t) { t = document.createElement('textarea'); t.id = 'byhand'; t.readOnly = true; t.setAttribute('aria-label', 'Text to copy'); } b.closest('.row').after(t); t.value = text; t.focus(); t.select(); b.textContent = 'Copy the selected text'; }
+}
 
 // Each lab: (element, lesson.lab, store, done, id). `store` is saved between visits; done() marks the lab complete.
 const LABS = {
@@ -91,7 +106,7 @@ const LABS = {
     const t = $('temp'), P = () => softmax(NEXT.map(x => x[1]), +t.value);
     const met = () => { $('g1').classList.toggle('met', !!st.a); $('g2').classList.toggle('met', !!st.b); if (st.a && st.b) done('Low temperature made the model consistent. It would have been just as consistent if Sydney had scored highest.'); };
     const draw = () => { const p = P(); $('temp-v').textContent = (+t.value).toFixed(2); $('sb').innerHTML = bars(NEXT.map((x, i) => [x[0], p[i], i === 0])); if (p[0] >= .95) st.b = 1; met(); };
-    t.oninput = draw;
+    t.oninput = () => { $('drawn').textContent = ''; draw(); };
     $('draw').onclick = () => { const p = P(), c = NEXT.map(() => 0); for (let i = 0; i < 20; i++) { let r = Math.random(), k = 0; while (k < p.length - 1 && (r -= p[k]) > 0) k++; c[k]++; }
       $('drawn').textContent = NEXT.map((x, i) => c[i] ? `${x[0]} ×${c[i]}` : '').filter(Boolean).join(', '); if (+t.value >= 1) st.a = 1; met(); };
     draw();
@@ -139,10 +154,24 @@ const LABS = {
     st.p ||= {};
     el.innerHTML = `<h2>${lab.title}</h2><p>${lab.intro || 'Choose one for each case. You can change your mind.'}</p>` + lab.items.map((it, i) => `<div class="item"><p id="it${i}">${esc(it.t)}</p><div class="row" role="group" aria-labelledby="it${i}">${lab.bins.map((b, j) => `<button data-i="${i}" data-j="${j}">${b}</button>`).join('')}</div><p class="say" id="w${i}" role="status"></p></div>`).join('');
     const show = i => { const p = st.p[i], it = lab.items[i]; if (p == null) return; el.querySelectorAll(`[data-i="${i}"]`).forEach(b => { b.classList.toggle('on', +b.dataset.j === p); b.setAttribute('aria-pressed', +b.dataset.j === p); });
-      const w = $('w' + i); w.className = 'say' + (p === it.ok ? '' : ' bad'); w.textContent = p === it.ok ? 'Yes. ' + it.why : 'Not quite. Try another.'; };
+      const w = $('w' + i); w.className = 'say' + (p === it.ok ? '' : ' bad'); w.textContent = p === it.ok ? 'Yes. ' + it.why : 'Not that one. ' + it.why; };
     const check = () => lab.items.every((it, i) => st.p[i] === it.ok) && done('All sorted.');
     el.onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; st.p[b.dataset.i] = +b.dataset.j; show(+b.dataset.i); save(); check(); };
     lab.items.forEach((_, i) => show(i)); check();
+  },
+
+  screen(el, lab, st, done) { // a screen to repair, then the sorting task
+    st.on ||= []; el.innerHTML = '<div id="scr"></div><div id="srt" style="margin-top:40px"></div>'; const box = $('scr'); let fixed = false, sorted = false;
+    const both = () => fixed && sorted && done('You designed for the wrong answer, then matched control to what a mistake costs.');
+    box.innerHTML = `<h2>Repair this screen</h2><div class="two top"><div><p>An expense app read a receipt and got the total wrong. A tired person is about to tap Submit. Pick the <b>three</b> changes most likely to save them.</p>${SCREEN.map(f => `<label class="choice"><input type="checkbox" id="s-${f.id}" value="${f.id}"><span>${f.name}</span></label>`).join('')}<p class="goal" id="g1">Goal: the mistake is seen, checked and fixed.</p></div><div><div class="mock" id="mock"></div><div id="sm" aria-live="polite"></div></div></div>`;
+    const draw = () => { const on = k => st.on.includes(k); SCREEN.forEach(f => { $('s-' + f.id).checked = on(f.id); $('s-' + f.id).disabled = !on(f.id) && st.on.length >= 3; });
+      const field = (n, v, bad) => `<div class="f ${bad && on('mark') ? 'unsure' : ''}"><small>${n}${bad && on('mark') ? ' · hard to read, please check' : ''}</small><span>${v}${on('edit') ? ' <u>Change</u>' : ''}</span></div>`;
+      $('mock').innerHTML = `<b>New expense</b>${on('pct') ? '<small>91% confident</small>' : ''}${on('photo') ? '<div class="rc">CAFE LUNA<br>12 March<br>TOTAL <b>84.50</b></div>' : ''}${field('Shop', 'Cafe Luna')}${field('Date', '12 March')}${field('Total', '34.50', true)}${on('warn') ? '<small>AI can make mistakes. Check important information.</small>' : ''}<span class="fake">${on('sure') ? 'Submit… “Are you sure?”' : 'Submit'}</span>`;
+      const good = ['mark', 'photo', 'edit'].every(on); $('g1').classList.toggle('met', good);
+      $('sm').innerHTML = st.on.length < 3 ? `<p>${3 - st.on.length} left to choose.</p>` : good ? '<p class="say"><b>Fixed.</b> The mark draws the eye, the receipt settles the question, and one tap corrects it.</p>' : `<ul class="crit">${SCREEN.filter(f => f.good ? !on(f.id) : on(f.id)).map(f => `<li class="no"><b>${f.good ? 'Missing' : 'Little help'}:</b> ${f.why}</li>`).join('')}</ul>`;
+      if (good) { fixed = true; both(); } };
+    box.onchange = e => { const v = e.target.value; st.on = e.target.checked ? [...st.on, v] : st.on.filter(k => k !== v); save(); draw(); }; draw();
+    LABS.sort($('srt'), lab, st, () => { sorted = true; both(); });
   },
 
   judge(el, _, st, done) {
@@ -156,7 +185,7 @@ const LABS = {
       $('out').innerHTML = `<h3>You matched the key on ${mine} of 8. The judge matched on ${agree}.</h3><p>Worse, the judge passed ${fp} of the ${bad} bad replies. (Its verdicts are scripted for this lab to show a common bias.) What is it rewarding?</p><div class="row">${['Correct policy', 'Long, warm replies', 'Short replies'].map((t, i) => `<button data-f="${i}">${t}</button>`).join('')}</div><p class="say" id="fx"></p>`;
       if (st.f) fix(1); };
     const fix = f => { const ok = f === 1; $('fx').className = 'say' + (ok ? '' : ' bad'); $('fx').textContent = ok ? 'Yes. It passed every long, friendly reply, including invented promises, and failed two short correct ones. Fix the rubric: name the criteria, and say length and tone do not count.' : 'Look again at the replies where the judge and the key disagree.';
-      if (ok) { st.f = 1; save(); if (REPLIES.filter((x, i) => st.p[i] === x.key).length >= 7) done('You found the bias by comparing labels, which is the only way to find it.'); else $('fx').textContent += ' To finish, relabel until you match the key on at least 7.'; } };
+      if (ok) { st.f = 1; save(); if (REPLIES.filter((x, i) => st.p[i] === x.key).length >= 7) done('You found the bias by comparing labels, one case at a time. An agreement score alone would not have shown it.'); else $('fx').textContent += ' To finish, relabel until you match the key on at least 7.'; } };
     el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f) return fix(+b.dataset.f); st.p[b.dataset.i] = +b.dataset.j; save(); draw(); }; draw();
   },
 
@@ -176,13 +205,13 @@ const LABS = {
   },
 
   value(el, _, st, done) {
-    el.innerHTML = `<h2>Save the business case</h2><div class="two top"><div><p>A support team handles 2,000 requests a month at 12 minutes each. An AI tool now drafts the replies. The demo looked great. Move the sliders until it is worth at least $4,000 a month.</p>
-      ${slider('v0', 'People who use it, %', 10, 100, 5, 30)}${slider('v1', 'Minutes of review per draft', 0, 12, .5, 8)}${slider('v2', 'Drafts with a mistake, %', 2, 20, 1, 12)}</div>
-      <div aria-live="polite"><span class="big" id="net"></span><p>net value a month</p><p id="vm"></p><p class="goal" id="g1">Goal: $4,000 a month, with drafts no better than today: 12% with a mistake.</p><p class="small">Example figures: staff $40 an hour, running costs $1,500 a month, $60 for each mistake that reaches a customer. More review catches more mistakes.</p></div></div>`;
+    el.innerHTML = `<h2>Save the business case</h2><div class="two top"><div><p>A support team handles 3,000 requests a month at 12 minutes each. An AI tool would draft the replies. You cannot order these numbers into being. Use the sliders to ask: what would have to be true for this to be worth $4,000 a month?</p>
+      ${slider('v0', 'Requests where people use it, %', 10, 80, 5, 30)}${slider('v1', 'Minutes of review per draft', 0, 12, .5, 8)}${slider('v2', 'Freed time put to paid use, %', 0, 100, 10, 50)}</div>
+      <div aria-live="polite"><span class="big" id="net"></span><p>net value a month</p><p id="vm"></p><p class="goal" id="g1">Goal: find a set of assumptions worth $4,000 a month.</p><p class="small">Example figures: staff $40 an hour, running costs $2,000 a month, 12% of drafts contain a mistake, and $60 for each one that reaches a customer. People already slip on 2% of replies today. More review catches more mistakes.</p></div></div>`;
     const usd = x => (x < 0 ? '−$' : '$') + Math.abs(Math.round(x)).toLocaleString('en');
     const draw = () => { const [a, r, e] = [0, 1, 2].map(i => +$('v' + i).value); [a, r, e].forEach((v, i) => $('v' + i + '-v').textContent = v); const x = monthlyValue(a / 100, r, e / 100);
-      $('net').textContent = usd(x.net); $('vm').textContent = `Each task handled is worth ${x.each < 0 ? '−' : ''}$${Math.abs(x.each).toFixed(2)}. ${(x.slip * 100).toFixed(1)}% of replies reach a customer with a mistake.`;
-      if (x.net >= 4000 && e >= 12) st.a = 1; $('g1').classList.toggle('met', !!st.a); if (st.a) done('Adoption did most of the work. Review has a sweet spot: too little lets mistakes out, too much eats the saving.'); };
+      $('net').textContent = usd(x.net); $('vm').textContent = `Each task handled is worth ${x.each < 0 ? '−' : ''}$${Math.abs(x.each).toFixed(2)}. ${(x.slip * 100).toFixed(1)}% of AI-assisted replies reach a customer with a mistake, against 2% today.`;
+      if (x.net >= 4000) st.w = `${a}% use, ${r} minutes of review and ${e}% of freed time put to use`; $('g1').classList.toggle('met', !!st.w || !!st.a); if (st.w || st.a) done(`${st.w ? `You got there with ${st.w}. ` : ''}Those are now promises: who will make each one true? Review has a sweet spot. Too little lets mistakes out, too much eats the saving.`); };
     [0, 1, 2].forEach(i => $('v' + i).oninput = draw); draw();
   },
 
@@ -202,13 +231,14 @@ const LABS = {
     st.text ||= ''; st.self ||= {};
     el.innerHTML = `<h2>${lab.title}</h2><p>${lab.brief}</p><h3><label for="draft">${lab.task}</label></h3><textarea id="draft" maxlength="12000"></textarea>
       <div class="row" style="margin-top:12px"><button class="go" id="ask" hidden>Get feedback from Claude</button><button id="self">Mark it myself</button><button id="copy">Copy with grading prompt</button></div><p class="small" id="sent" hidden>Feedback sends your answer to Claude, made by Anthropic. Leave out real names and confidential details.</p><div id="fb" role="status"></div>`;
-    const ta = $('draft'), fb = $('fb'); ta.value = st.text; ta.oninput = () => { st.text = ta.value; save(); };
+    const ta = $('draft'), fb = $('fb'), ex = EXAMPLES[id], model = () => { if (ex && !$('model')) fb.insertAdjacentHTML('afterend', `<div id="model"><h3>One strong answer</h3><p>Yours can differ and be just as good. What does this one do that yours does not, and the reverse?</p><div class="sheet">${esc(ex)}</div></div>`); }; ta.value = st.text; ta.oninput = () => { st.text = ta.value; save(); };
     const enough = () => { if (ta.value.trim().length >= 80) return true; fb.innerHTML = '<p class="say bad">Write at least a few sentences first.</p>'; return false; };
     const showReview = r => { fb.innerHTML = `<h3>Claude’s feedback: ${r.criteria.filter(c => c.met).length} of ${lab.rubric.length} met</h3><ul class="crit">${lab.rubric.map((t, i) => `<li class="${r.criteria[i].met ? '' : 'no'}"><b>${r.criteria[i].met ? 'Met' : 'Not yet'}.</b> ${esc(t)}<br><small>${esc(r.criteria[i].note)}</small></li>`).join('')}</ul><p><b>Work on next:</b> ${esc(r.next)}</p><p class="small">An AI wrote this feedback, so it can be wrong. Argue with it.</p>`;
-      if (r.criteria.filter(c => c.met).length >= lab.rubric.length - 1) { st.by = 'Claude'; done('Claude found at least four of the five criteria in your answer.'); } else fb.insertAdjacentHTML('beforeend', '<p class="goal">Meet at least four to finish. Revise and ask again.</p>'); };
+      if (r.criteria.filter(c => c.met).length >= lab.rubric.length - 1) { st.by = 'Claude'; done('Claude found at least four of the five criteria in your answer.'); model(); } else fb.insertAdjacentHTML('beforeend', '<p class="goal">Meet at least four to finish. Revise and ask again.</p>'); };
     $('self').onclick = () => { if (!enough()) return; fb.innerHTML = `<h3>Be strict. Can you point to the sentence that does this?</h3>${lab.rubric.map((r, i) => `<label class="choice"><input type="checkbox" id="sc${i}" ${st.self[i] ? 'checked' : ''}><span>${esc(r)}</span></label>`).join('')}<p class="goal">Four of five finishes the exercise.</p>`;
-      const chk = () => { lab.rubric.forEach((_, i) => st.self[i] = $('sc' + i).checked); save(); if (Object.values(st.self).filter(Boolean).length >= 4) { st.by ||= 'you'; done('Marked by you.'); } }; fb.onchange = chk; };
-    $('copy').onclick = async e => { if (!enough()) return; const b = e.target; try { await navigator.clipboard.writeText(reviewPrompt(lab, ta.value)); b.textContent = 'Copied. Paste it into any assistant'; } catch { b.textContent = 'Copying was blocked'; } };
+      const chk = () => { lab.rubric.forEach((_, i) => st.self[i] = $('sc' + i).checked); save(); if (Object.values(st.self).filter(Boolean).length >= 4) { st.by ||= 'you'; done('Marked by you.'); model(); } }; fb.onchange = chk; };
+    if (st.by || Object.values(st.self).some(Boolean)) { if (enough()) $('self').onclick(); } if (st.by) model();
+    $('copy').onclick = async e => { if (!enough()) return; copyText(e.target, reviewPrompt(lab, ta.value), 'Copied. Paste it into any assistant'); };
     getCoach().then(coach => { const b = $('ask'); if (!coach || !b || !el.contains(b)) return; b.hidden = $('sent').hidden = false; $('self').textContent = 'Mark it myself instead';
       b.onclick = async () => { if (!enough()) return; b.disabled = true; b.textContent = 'Reading your answer…';
         try { const r = await coach.review(id, lab, ta.value); if (!validReview(r, lab)) throw 0; if (el.contains(b)) showReview(r); }

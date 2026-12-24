@@ -85,8 +85,8 @@ Done when      A sentence with a number in it`,
     codeNote: 'Paste it into Claude Code or another builder. If you have to explain something twice, add it to the brief.',
     docs: ['Build with Claude', 'build-with-claude/overview'],
     quiz: [
-      { q: 'Your prototype looks polished, and testers say “nice!”. What have you learned?', a: ['The idea is proven', 'Very little: watch whether they finish the job with it', 'The design is finished'], ok: 1, why: 'Polish earns compliments. Behaviour is the evidence.' },
-      { q: 'The tool built a login, settings and an admin page you never asked for. What was missing?', a: ['What to leave out', 'A larger model', 'More adjectives'], ok: 0, why: 'Builders fill gaps with what apps usually have. Name the things you do not want.' },
+      { q: 'Your prototype looks polished, and testers say “nice!”. What have you learned?', a: ['People want it, so build it', 'Very little: watch whether they finish the job with it', 'The design is finished'], ok: 1, why: 'Polish earns compliments. Behaviour is the evidence.' },
+      { q: 'The tool built a login, settings and an admin page you never asked for. What was missing?', a: ['What to leave out', 'A larger model', 'A more detailed style guide'], ok: 0, why: 'Builders fill gaps with what apps usually have. Name the things you do not want.' },
       { q: 'Before a prototype handles real customers’ data, what has to happen?', a: ['Nothing, if it works', 'A nicer interface', 'Someone qualified reviews its security and how it handles data'], ok: 2, why: 'A demo that works says nothing about who else can read the data.' }
     ]
   },
@@ -98,12 +98,12 @@ Done when      A sentence with a number in it`,
 <li><b>Show, then confirm,</b> when a person can judge the result quickly and the action matters.</li>
 <li><b>Help only,</b> when the decision is serious or hard to check. Bring the evidence and leave the choice to the person.</li></ul>
 <p>Show sources next to claims. Make correcting easier than redoing. Avoid percentages such as “87% confident”, unless you have checked that they are right 87% of the time. And if everything asks for confirmation, people stop reading.</p>`,
-    lab: { type: 'sort', title: 'How much control?', bins: ['Just do it', 'Show, then confirm', 'Help only'],
+    lab: { type: 'screen', title: 'How much control?', bins: ['Just do it', 'Show, then confirm', 'Help only'],
       items: [
         { t: 'Suggest tags for photos in a personal album.', ok: 0, why: 'A wrong tag is visible and takes a second to fix.' },
         { t: 'Turn a photo of a receipt into an expense claim.', ok: 1, why: 'The receipt is right there, so checking is quick, and money is involved.' },
         { t: 'Rank job applicants for a hiring manager.', ok: 2, why: 'Serious for people, hard to check, and regulated in many places. Gather evidence; do not rank for them.' },
-        { t: 'Move newsletters out of the main inbox.', ok: 0, why: 'Low stakes, reversible, and people see the result.' },
+        { t: 'Suggest a file name when someone saves a document.', ok: 0, why: 'Low stakes, in plain view, and one edit fixes it.' },
         { t: 'Send a reply to an upset customer.', ok: 1, why: 'A person can read a draft in seconds. Once sent, it cannot be taken back.' },
         { t: 'Tell a patient whether a mole looks dangerous.', ok: 2, why: 'A wrong “fine” could cost a life, and the patient cannot tell it is wrong.' }
       ] },
@@ -123,7 +123,7 @@ How we find out it was wrong         ____`,
     quiz: [
       { q: 'Users accept 99% of AI suggestions with one tap. What should you check?', a: ['Nothing, it is a success', 'Whether they read them: slip in cases known to be wrong and count the catches', 'Whether the button should be bigger'], ok: 1, why: 'High acceptance can mean high quality, or that nobody is looking.' },
       { q: 'What is the best thing to show beside an AI answer about a contract?', a: ['The clause it came from', 'A confidence percentage', 'A warning that AI can make mistakes'], ok: 0, why: 'A source lets people check. A standing warning is soon invisible.' },
-      { q: 'An answer takes 20 seconds. What helps most?', a: ['A spinner', 'Hiding the feature', 'Showing real progress or the first words as they arrive'], ok: 2, why: 'People wait more easily when they can see it moving and start reading early.' }
+      { q: 'An answer takes 20 seconds. What helps most?', a: ['A spinner', 'A note saying it can take 20 seconds', 'Showing real progress or the first words as they arrive'], ok: 2, why: 'People wait more easily when they can see it moving and start reading early.' }
     ]
   },
   voice: {
@@ -133,14 +133,14 @@ How we find out it was wrong         ____`,
 <p>Describe your voice with <b>examples, not adjectives</b>. “Friendly but professional” fits every brand alive. Three passages you love, one you would never publish, and the reason why, will do far more.</p>
 <p>Models also write persuasive details that are not true. Before publishing, mark each claim and find its source. No source means cut it, or go and get one.</p>`,
     lab: { type: 'sort', title: 'Would you publish it?', bins: ['Publish', 'Get proof first', 'Cut'],
-      intro: 'An AI drafted a launch page for your invoicing app. You know three things: it drafts invoices from emails, a person approves each one, and in your pilot 14 users timed themselves before and after. Judge each line.',
+      intro: 'An AI drafted a launch page for your invoicing app. You know three things: it drafts invoices from emails, a person approves each one, and in your pilot 14 users timed how long an invoice took them, first in their old invoicing tool and then in yours. Judge each line.',
       items: [
         { t: '“Drafts an invoice from the email your client sent.”', ok: 0, why: 'It says what the product does, and it is true.' },
         { t: '“Trusted by thousands of freelancers.”', ok: 2, why: 'You had 14 pilot users. It is invented.' },
         { t: '“Saves you four hours a week.”', ok: 1, why: 'You have the timings. Work out the real number, and say it comes from 14 users.' },
         { t: '“You approve every invoice before it goes out.”', ok: 0, why: 'True, specific, and it answers the first worry people have.' },
         { t: '“This changed my life! — Sarah K., designer”', ok: 2, why: 'An invented customer. In many countries fake testimonials are also illegal.' },
-        { t: '“Faster than doing it in a spreadsheet.”', ok: 1, why: 'Plausible, but nobody has compared. Test it, or leave it out.' }
+        { t: '“Faster than doing it in a spreadsheet.”', ok: 1, why: 'Plausible, but your users came from another invoicing tool. Nobody timed a spreadsheet. Test it, or leave it out.' }
       ] },
     template: true,
     code: `Voice file: keep it in one place and give it to the model every time
@@ -167,14 +167,16 @@ If there is no proof Leave a gap and mark it. Never fill it.`,
 <li><b>Review.</b> Checking the AI’s work takes time as well.</li>
 <li><b>Mistakes.</b> Those that slip through cost far more than the minutes saved.</li>
 <li><b>Running cost.</b> Model usage is often the smallest part. Upkeep and support are larger.</li></ul>
-<p>Minutes saved are not money until something changes: more customers served, less overtime, a hire you do not need. Say which one, and take a baseline before launch, because you cannot go back for it.</p>`,
+<p>Minutes saved are not money until something changes: more customers served, less overtime, a hire you do not need. Say which one, and take a baseline before launch, because you cannot go back for it.</p>
+<p>People make mistakes too. Compare the AI with today’s error rate, not with perfection.</p>`,
     lab: { type: 'value' },
     template: true,
     code: `Value case on half a page
 
-Today        ___ tasks a month x ___ minutes x $___ an hour
+Today        ___ tasks a month x ___ minutes x $___ an hour, ___ % with a mistake
 With AI      ___ % use it, ___ minutes of review each
-Mistakes     ___ % slip through x $___ each
+Freed time   ___ % goes to something we would pay for
+Mistakes     ___ % more or fewer than today x $___ each
 Running      $___ a month: usage, upkeep, support
 Net          $___ a month    Build cost $___    Pays back in ___ months
 
@@ -186,8 +188,8 @@ Stop if, by (date),            ____________________`,
     docs: ['Pricing', 'about-claude/pricing'],
     quiz: [
       { q: 'A pilot shows a 40% time saving among ten volunteers. What do you expect at full rollout?', a: ['Less: volunteers are keener than average', 'Exactly 40%', 'More, as people learn'], ok: 0, why: 'Volunteers want it to work. Plan with a lower figure and measure.' },
-      { q: 'What must you do before launch to be able to prove value afterwards?', a: ['Write the press release', 'Buy an analytics tool', 'Measure how things work today'], ok: 2, why: 'Without a baseline, any claim about improvement is a guess.' },
-      { q: 'A team saves 200 hours a month and costs do not change. What happened?', a: ['The AI is broken', 'Nobody decided what to do with the freed time', 'The hours were counted wrongly, by definition'], ok: 1, why: 'Freed time becomes value only through a decision.' }
+      { q: 'What must you do before launch to be able to prove value afterwards?', a: ['Agree on the target with finance', 'Set up a dashboard for the new tool', 'Measure how things work today'], ok: 2, why: 'Without a baseline, any claim about improvement is a guess.' },
+      { q: 'A team saves 200 hours a month and costs do not change. What happened?', a: ['The rollout was too small', 'Nobody decided what to do with the freed time', 'The hours were counted wrongly, by definition'], ok: 1, why: 'Freed time becomes value only through a decision.' }
     ]
   },
   process: {
@@ -210,7 +212,7 @@ Step where judgement matters   ____   (keep a person here)`,
     codeNote: 'Follow one real case from start to finish. Its journey is rarely the one on the official diagram.',
     docs: ['Build with Claude', 'build-with-claude/overview'],
     quiz: [
-      { q: 'You triple the speed of a step that was not the bottleneck. What happens to output?', a: ['It triples', 'It rises a little', 'Nothing, except a bigger queue further on'], ok: 2, why: 'Output is set by the slowest step.' },
+      { q: 'You triple the speed of a step that was not the bottleneck. What happens to output?', a: ['It triples', 'It rises a little', 'It stays the same'], ok: 2, why: 'Output is set by the slowest step. If the faster step comes before it, the only change is a bigger queue.' },
       { q: 'A form is checked by three people, and the third finds nothing in a year. What first?', a: ['Ask why the third check exists, and consider removing it', 'Automate the third check', 'Add AI to all three'], ok: 0, why: 'The cheapest step is the one you no longer do.' },
       { q: 'Where is a person usually most valuable in an AI-assisted process?', a: ['Copying results between systems', 'Unusual cases and decisions with consequences', 'Checking every output the same way'], ok: 1, why: 'Spend attention where it changes the outcome.' }
     ]
@@ -218,7 +220,7 @@ Step where judgement matters   ____   (keep a person here)`,
   agile: {
     tier: 2, title: 'Agile when you cannot estimate', blurb: 'Plan AI work with timeboxes, evidence and quality gates.',
     body: `<p>“As a user I want the assistant to answer policy questions correctly.” How many points is that? Nobody knows, because nobody knows whether the model can do it on your data. You find out by trying.</p>
-<p>Your agile instincts still hold: small steps, real feedback, a visible backlog. Three things change.</p>
+<p>You know spikes and definitions of done. With AI they carry far more of the plan. Three things change.</p>
 <ul><li><b>Uncertain work becomes a spike.</b> A fixed time, one question, and an answer that can be “no”.</li>
 <li><b>“Done” becomes a score.</b> “At least 90% on our 200 test questions, with no invented prices” replaces a yes-or-no criterion.</li>
 <li><b>Improvement is a loop.</b> Read failures, change one thing, measure again. Track the score as you would a burndown.</li></ul>
@@ -249,7 +251,7 @@ Question ____   Time limit ____   If yes ____   If no ____`,
     docs: ['Build with Claude', 'build-with-claude/overview'],
     quiz: [
       { q: 'A spike ends with “no, it cannot do this reliably”. How do you report it?', a: ['As a failed sprint', 'Extend it by a week', 'As a result: it saved the cost of building it'], ok: 2, why: 'A spike buys an answer. “No” is an answer.' },
-      { q: 'The team has moved from 60% to 82% to 85% to 85.5%. What do you raise in planning?', a: ['Whether 85% is enough with a human check, or a new approach is needed', 'Longer working hours', 'Four more sprints of the same'], ok: 0, why: 'A flattening curve means this approach is running out. That calls for a decision.' },
+      { q: 'The team has moved from 60% to 82% to 85% to 85.5%. What do you raise in planning?', a: ['Whether 85% is enough with a human check, or a new approach is needed', 'Switching to a larger model', 'Four more sprints of the same'], ok: 0, why: 'A flattening curve means this approach is running out. That calls for a decision.' },
       { q: 'What makes an AI demo in a sprint review honest?', a: ['A script that always works', 'Input from the audience, the current score, and known failures', 'A disclaimer on the last slide'], ok: 1, why: 'People should leave knowing what it does on a normal day.' }
     ]
   },
