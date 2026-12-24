@@ -5,10 +5,10 @@
   order: ['ru', 'uk', 'en'], // languages in the menu; the first is the default
   // One session per language. start: '2027-01-14T18:00:00+01:00', signup: payment link. null means "not set yet".
   sessions: { en: { start: null, signup: null }, ru: { start: null, signup: null }, uk: { start: null, signup: null } },
-  host: { // name, then two honest sentences
-    ru: ['Виктор', 'Я руководитель продукта с опытом в сфере платежей, и мне по-настоящему интересен ИИ. Хочу, чтобы люди учились пользоваться им правильно, с какого бы уровня они ни начинали.'],
-    uk: ['Віктор', 'Я керівник продукту з досвідом у сфері платежів, і мені по-справжньому цікавий ШІ. Хочу, щоб люди вчилися користуватися ним правильно, з якого б рівня вони не починали.'],
-    en: ['Victor', 'I am a product leader with experience in payments and a real interest in AI. I want people to learn to use it properly, whatever level they start from.']
+  host: { // name, then a short honest introduction
+    ru: ['Виктор', 'Я руководитель продукта. Мой опыт: корпоративные коммуникации (UC), электронная коммерция и разработка приложений. Сейчас мне больше всего интересен ИИ. Хочу, чтобы люди учились пользоваться им правильно, с какого бы уровня они ни начинали.'],
+    uk: ['Віктор', 'Я керівник продукту. Мій досвід: корпоративні комунікації (UC), електронна комерція та розробка застосунків. Зараз мені найцікавіший ШІ. Хочу, щоб люди вчилися користуватися ним правильно, з якого б рівня вони не починали.'],
+    en: ['Victor', 'I am a product leader. My background is in unified communications, e-commerce and app development, and my main interest now is AI. I want people to learn to use it properly, whatever level they start from.']
   },
   // Answer key for the marking exercise: is the reply good, and what did the (scripted) AI grader say?
   key: [[1, 0], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [1, 0], [0, 0]],
