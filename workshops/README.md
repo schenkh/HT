@@ -1,9 +1,10 @@
 # Adding or changing a workshop
 
-One file is one topic. It produces three pages in every language it contains:
+One file is one topic. It produces four pages in every language it contains:
 
 | Page | Address | For |
 |---|---|---|
+| Free taster | `#taster-case-en` | Anyone; five minutes, leads to the sales page (needs `taster` and `tasterKey`) |
 | Sales page | `#workshop-case-en` | People deciding whether to join |
 | Workbook | `#room-case-en` | Participants, during the session |
 | Host guide | `#guide-case-en` | You: what to say, what to watch for |

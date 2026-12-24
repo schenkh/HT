@@ -68,7 +68,7 @@ const { WORKSHOPS, WT, workshopAt } = vm.runInNewContext(`${wsrc.join('\n')}\n${
 const shape = v => typeof v === 'string' ? (assert(v.trim()), 's') : Array.isArray(v) ? v.map(shape) : v && typeof v === 'object' ? Object.keys(v).sort().map(k => [k, k === 'kind' || typeof v[k] === 'number' ? v[k] : shape(v[k])]) : typeof v, same = (a, b, m) => assert.equal(JSON.stringify(shape(a)), JSON.stringify(shape(b)), m);
 for (const l in WT) same(WT.en, WT[l], l);
 for (const [id, W] of Object.entries(WORKSHOPS)) { assert.match(id, /^[a-z]+$/); const langs = Object.keys(W.text);
-  for (const l of langs) { const X = W.text[l]; assert(WT[l], l); same(W.text[langs[0]], X, `${id} ${l}`); for (const k of X.steps) if (k.kind === 'judge') assert.equal(k.cases.length, W.key.length); }
+  for (const l of langs) { const X = W.text[l]; assert(WT[l], l); same(W.text[langs[0]], X, `${id} ${l}`); for (const k of X.steps) if (k.kind === 'judge') assert.equal(k.cases.length, W.key.length); if (X.taster) assert.equal(X.taster.cases.length, W.tasterKey.length); }
   assert((W.order || langs).every(l => langs.includes(l))); for (const l of langs) if (W.host?.[l]) assert.equal(W.host[l].length, 2);
   for (const s of Object.values(W.sessions)) { assert(!s.start || !isNaN(new Date(s.start))); assert(!s.signup || s.signup.startsWith('https://')); } }
 const words = l => JSON.stringify([Object.values(WT[l]).map(String), ...Object.values(WORKSHOPS).map(w => [w.text[l] || '', w.host?.[l] || '', w.zone?.[l] || ''])]);

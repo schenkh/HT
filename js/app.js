@@ -159,6 +159,7 @@ const PAGES = {
 
   workshop(arg) { workshopPage('workshop', arg); },
   room(arg) { workshopPage('room', arg); },
+  taster(arg) { workshopPage('taster', arg); },
   guide(arg) { workshopPage('guide', arg); },
 
   capstone() {
@@ -187,7 +188,7 @@ const ABOUT = $('about').innerHTML;
 const go = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
 function render() {
   const h = location.hash.slice(1) || 'home', i = h.indexOf('-'), page = i < 0 ? h : h.slice(0, i), arg = i < 0 ? '' : h.slice(i + 1);
-  const live = /^(workshop|room|guide)$/.test(page) && workshopAt(arg); document.documentElement.lang = live ? live.lang : 'en';
+  const live = /^(workshop|room|guide|taster)$/.test(page) && workshopAt(arg); document.documentElement.lang = live ? live.lang : 'en';
   $('about').innerHTML = live ? live.T.foot : ABOUT; $('saved').hidden = !!live; $('report').parentElement.hidden = !!live;
   $('nav').innerHTML = live ? live.has.map(l => `<a href="#${page}-${live.id}-${l}" lang="${l}" ${l === live.lang ? 'aria-current="page"' : ''} aria-label="${WT[l].name}"><span class="full">${WT[l].name}</span><span class="abbr">${WT[l].short}</span></a>`).join('') : `<a href="#roles">Roles</a><a href="#skills">My skills</a>${S.role ? '<a href="#path">My path</a>' : ''}${window.claude ? '<a href="#guide-case">Workshop draft</a>' : ''}`; // the last link shows only in the private claude.ai copy
   (Object.hasOwn(PAGES, page) ? PAGES[page] : PAGES.home)(arg);
