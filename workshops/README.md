@@ -25,10 +25,12 @@ Steps can come in any order and number. Each has `kind`, `min`, `name`, `about`,
 | Kind | What participants get | Needs |
 |---|---|---|
 | `notes` | A short list and places to write | `intro`, `list` |
-| `judge` | Pass-or-fail exercise with a reveal | `intro`, `policy`, `cases`, `reveal`, and `key` at the top |
-| `write` | A brief and sections to fill in; becomes their finished page | `brief`, `sections` |
-| `review` | Partner checklist and a sample answer | `criteria`, `sample` |
-| `talk` | Questions to practise aloud | `questions` |
+| `judge` | Pass-or-fail exercise with a reveal | `intro`, `policy`, `cases`, `reveal`, `whys` (a reason per reply), and `key` at the top |
+| `write` | A brief and sections to fill in; becomes their finished page | `title`, `brief`, `ask`, `target`, `sections` |
+| `review` | Partner checklist and a sample answer | `criteria`, `phrases`, `sample` |
+| `talk` | Questions to practise aloud | `opening`, `questions` |
 | `break` | Nothing | |
 
 Everything here is public, the host guide included.
+
+Do not show the solution to the writing exercise on the sales page: `paper` and `after` should use a different example.

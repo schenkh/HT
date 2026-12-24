@@ -95,6 +95,9 @@ nav [aria-current]{color:var(--ink);font-weight:700;text-decoration:none}
 .when .break{color:var(--mute)}.when h3 small,h2 small{font-weight:400}
 .fill{display:block;margin:0 0 20px;max-width:760px}.fill small{display:block;margin-bottom:6px}.fill textarea{min-height:110px}
 @media(max-width:820px){.shift,.get{grid-template-columns:minmax(0,1fr)}}
-@media print{.paper{border:0;box-shadow:none;padding:0}}
+@media print{.paper{border:0;box-shadow:none;padding:0;font-size:10pt;line-height:1.38}.paper p{max-width:none;margin:0 0 6pt}.paper h3{font-size:11.5pt;margin:0 0 2pt}.paper>h3:first-child{font-size:17pt}.paper .small{font-size:9pt}@page{margin:14mm}}
 .abbr{display:none}@media(max-width:480px){nav .full{display:none}nav .abbr{display:inline}}
 #rev{margin-bottom:16px}
+.pin{position:sticky;top:0;z-index:1;background:inherit;max-height:38vh;overflow:auto;border-bottom:1px solid var(--line);margin-bottom:16px}section:has(>div>.pin){background:var(--bg)}section.lab:has(>div>.pin){background:var(--wash)}section>div:has(>.pin){background:inherit}.pin p{font-size:16px;margin-bottom:10px}
+.fill input{margin-top:6px}
+.fill textarea{scroll-margin-top:42vh}@media (max-height:560px){.pin{position:static;max-height:none}}
