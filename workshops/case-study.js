@@ -1,10 +1,15 @@
 // TOPIC: turn your experience into an AI case study. To make a new topic, copy this file and follow workshops/README.md.
 (globalThis.WORKSHOPS ||= {}).case = {
   price: '$19', places: 8, first: true, // first: true explains the low price as a first session
-  timezone: 'Europe/Warsaw',
+  timezone: 'Europe/Warsaw', zone: { ru: 'по Варшаве', uk: 'за Варшавою', en: 'Warsaw time' },
+  order: ['ru', 'uk', 'en'], // languages in the menu; the first is the default
   // One session per language. start: '2027-01-14T18:00:00+01:00', signup: payment link. null means "not set yet".
   sessions: { en: { start: null, signup: null }, ru: { start: null, signup: null }, uk: { start: null, signup: null } },
-  host: { name: null, en: null, ru: null, uk: null }, // two honest sentences about you, per language
+  host: { // name, then two honest sentences
+    ru: ['Виктор', 'Я руководитель продукта с опытом в сфере платежей, и мне по-настоящему интересен ИИ. Хочу, чтобы люди учились пользоваться им правильно, с какого бы уровня они ни начинали.'],
+    uk: ['Віктор', 'Я керівник продукту з досвідом у сфері платежів, і мені по-справжньому цікавий ШІ. Хочу, щоб люди вчилися користуватися ним правильно, з якого б рівня вони не починали.'],
+    en: ['Victor', 'I am a product leader with experience in payments and a real interest in AI. I want people to learn to use it properly, whatever level they start from.']
+  },
   // Answer key for the marking exercise: is the reply good, and what did the (scripted) AI grader say?
   key: [[1, 0], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [1, 0], [0, 0]],
   text: {

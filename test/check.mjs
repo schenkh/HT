@@ -69,8 +69,9 @@ const shape = v => typeof v === 'string' ? (assert(v.trim()), 's') : Array.isArr
 for (const l in WT) same(WT.en, WT[l], l);
 for (const [id, W] of Object.entries(WORKSHOPS)) { assert.match(id, /^[a-z]+$/); const langs = Object.keys(W.text);
   for (const l of langs) { const X = W.text[l]; assert(WT[l], l); same(W.text[langs[0]], X, `${id} ${l}`); for (const k of X.steps) if (k.kind === 'judge') assert.equal(k.cases.length, W.key.length); }
+  assert((W.order || langs).every(l => langs.includes(l))); for (const l of langs) if (W.host?.[l]) assert.equal(W.host[l].length, 2);
   for (const s of Object.values(W.sessions)) { assert(!s.start || !isNaN(new Date(s.start))); assert(!s.signup || s.signup.startsWith('https://')); } }
-const words = l => JSON.stringify([Object.values(WT[l]).map(String), ...Object.values(WORKSHOPS).map(w => w.text[l] || '')]);
+const words = l => JSON.stringify([Object.values(WT[l]).map(String), ...Object.values(WORKSHOPS).map(w => [w.text[l] || '', w.host?.[l] || '', w.zone?.[l] || ''])]);
 assert(!/[ыэъё]/i.test(words('uk')), 'Russian letters in Ukrainian'); assert(!/[іїєґ]/i.test(words('ru')), 'Ukrainian letters in Russian'); assert(!/[а-я]/i.test(words('en')), 'Cyrillic in English');
 assert.equal(workshopAt('case-uk').lang, 'uk'); assert.equal(workshopAt('constructor-xx').id, 'case');
 console.log('ok: workshops', Object.entries(WORKSHOPS).map(([k, w]) => `${k} (${Object.keys(w.text)})`).join(', '));

@@ -10,24 +10,24 @@ const WT = {
 
 // 'case-ru' → topic and language. Falls back to the browser's language, then to the first one the topic has.
 function workshopAt(arg) {
-  const [t, l] = arg.split('-'), id = Object.hasOwn(WORKSHOPS, t) ? t : Object.keys(WORKSHOPS)[0], W = WORKSHOPS[id], has = Object.keys(W.text);
+  const [t, l] = arg.split('-'), id = Object.hasOwn(WORKSHOPS, t) ? t : Object.keys(WORKSHOPS)[0], W = WORKSHOPS[id], has = (W.order || Object.keys(W.text)).filter(l => W.text[l]);
   const lang = has.includes(l) ? l : has.find(x => (globalThis.navigator?.languages || []).some(n => n.startsWith(x))) || has[0];
   return { id, W, lang, has, X: W.text[lang], T: WT[lang], s: W.sessions?.[lang] || {} };
 }
-const when = (s, zone, lang) => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZoneName: 'short', ...(zone ? { timeZone: zone } : {}) }).format(new Date(s));
+const when = (s, zone, lang, label) => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', ...(label ? {} : { timeZoneName: 'short' }), ...(zone ? { timeZone: zone } : {}) }).format(new Date(s)) + (label ? ' ' + label : '');
 const hours = (X, lang) => (X.steps.reduce((n, s) => n + s.min, 0) / 60).toLocaleString(lang, { maximumFractionDigits: 1 });
 const gap = t => `<mark>${t}</mark>`;
 
 const WPAGES = {
   workshop({ W, X, T, lang, s }) {
     const open = s.start && /^https:/.test(s.signup || ''), book = open ? `<a class="btn go" href="${esc(s.signup)}">${T.book}, ${W.price}</a>` : `<span class="btn go" aria-disabled="true">${T.soon}</span>`;
-    const here = s.start && when(s.start, null, lang), there = s.start && when(s.start, W.timezone, lang), H = W.host || {};
-    return `<section class="band"><div class="two"><div><h1 class="wh">${X.title}</h1><p>${X.lead}</p><p><b>${there || gap(T.date)}</b>${here && here !== there ? `<br>${T.yours}: ${here}` : ''}<br>${T.size(hours(X, lang), W.places)}</p><p class="price">${W.price}</p><div class="row">${book}<a href="#skills">${T.free}</a></div></div>
+    const here = s.start && when(s.start, null, lang), there = s.start && when(s.start, W.timezone, lang, W.zone?.[lang]), H = W.host?.[lang];
+    return `<section class="band"><div class="two"><div><h1 class="wh">${X.title}</h1><p>${X.lead}</p><p><b>${there || gap(T.date)}</b>${here && new Date(s.start).toLocaleString('en') !== new Date(s.start).toLocaleString('en', { timeZone: W.timezone }) ? `<br>${T.yours}: ${here}` : ''}<br>${T.size(hours(X, lang), W.places)}</p><p class="price">${W.price}</p><div class="row">${book}<a href="#skills">${T.free}</a></div></div>
       <figure class="paper"><h3>${X.paper.title}</h3><p class="small">${T.practice}</p>${X.paper.parts.map(([b, t, n]) => `<p><b>${b}</b> ${t}</p><p class="note">${n}</p>`).join('')}</figure></div></section>
       <section class="band roles"><div><h2>${T.change}</h2><div class="shift"><blockquote><small>${T.before}</small>${X.before}</blockquote><blockquote class="new"><small>${T.after}</small>${X.after}</blockquote></div><p style="margin:20px 0 0">${X.why}</p></div></section>
       <section class="band"><div><h2>${T.get}</h2><dl class="get">${X.get.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div></section>
       <section class="band lab"><div><h2>${T.evening}</h2><ol class="when">${X.steps.map(k => `<li class="${k.kind}"><b>${k.min} ${T.min}</b><div><h3>${k.name}</h3><p>${k.about}</p></div></li>`).join('')}</ol></div></section>
-      <section class="band"><div class="two top"><div><h2>${T.know}</h2><h3>${T.fit}</h3><p>${X.fit}</p><h3>${T.notfit}</h3><p>${X.notfit}</p><h3>${T.promise}</h3><p>${X.promise}</p></div><div><h2>${T.host}</h2><p>${H.name && H[lang] ? `<b>${H.name}.</b> ${H[lang]}` : gap(T.hostGap)}</p><h3>${T.price}</h3><p>${T.priceText(W.places)}${W.first ? ' ' + T.first : ''}</p><p>${T.refund}</p><div class="row">${book}</div></div></div></section>`;
+      <section class="band"><div class="two top"><div><h2>${T.know}</h2><h3>${T.fit}</h3><p>${X.fit}</p><h3>${T.notfit}</h3><p>${X.notfit}</p><h3>${T.promise}</h3><p>${X.promise}</p></div><div><h2>${T.host}</h2><p>${H ? `<b>${H[0]}.</b> ${H[1]}` : gap(T.hostGap)}</p><h3>${T.price}</h3><p>${T.priceText(W.places)}${W.first ? ' ' + T.first : ''}</p><p>${T.refund}</p><div class="row">${book}</div></div></div></section>`;
   },
 
   room({ W, X, T }) {

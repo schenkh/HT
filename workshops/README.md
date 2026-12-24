@@ -10,11 +10,11 @@ One file is one topic. It produces three pages in every language it contains:
 
 ## To open booking
 
-In the topic file, set `start` (with its UTC offset) and `signup` (an https payment link) for a language, and fill in `host`. Yellow marks disappear as you fill things in. Booking needs both a date and a link. Each language has its own session.
+In the topic file, set `start` (with its UTC offset) and `signup` (an https payment link) for a language, and fill in `host` (name, then two sentences). Yellow marks disappear as you fill things in. Booking needs both a date and a link. Each language has its own session.
 
 ## To add a topic
 
-1. Copy `case-study.js`, and change `.case` on the second line to a new short name, letters only.
+1. Copy `case-study.js`, and change `.case` near the top to a new short name, letters only.
 2. Rewrite the text. Delete any language you will not run; it will not be offered.
 3. Add a `<script>` line for it in `index.html`, next to the other one.
 4. Run `node test/check.mjs`.
